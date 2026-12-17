@@ -1,0 +1,1988 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<workmanual>
+  <procedures version="2.2" procmode="1">
+    <property>
+      <name />
+      <smdunit>sec</smdunit>
+    </property>
+    <process maxseq="164">
+      <step no="135" type="1">
+        <stepinfo>
+          <dspno />
+          <name>***Preparation for AC ADAPTER Ass'y***</name>
+          <steptime>0</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Information AC adapter preparation.jpg</playname>
+        </play>
+        <useparts />
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="136" type="1">
+        <stepinfo>
+          <dspno>S0001</dspno>
+          <name>《Energizing check of AC ADAPTER》</name>
+          <steptime>10.09</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item>TI-34653</item>
+          <item>671</item>
+          <item>Change AC Adaptor DRW1577- -&gt; DRW1585-</item>
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">AC adapter check (LS&amp;J).jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DWR1585-</element>
+            <element itemname="">AC ADAPTER</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="137" type="1">
+        <stepinfo>
+          <dspno>S0002</dspno>
+          <name>《Insert bag》</name>
+          <steptime>4.32</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Insert AC ADAPTER into bag.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">*AC ADAPTER</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail>&lt;&lt;Quantity management&gt;&gt;
+Count and place 10 parts.</detail>
+        <image />
+        <startsound />
+      </step>
+      <step no="148" type="1">
+        <stepinfo>
+          <dspno />
+          <name>***Preparation for IM Ass'y &amp; Accessory***</name>
+          <steptime />
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">no IM Ass'y.jpg</playname>
+        </play>
+        <useparts />
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="157" type="1">
+        <stepinfo>
+          <dspno>S0003</dspno>
+          <name>《Take a LEAFLET and put at Jig》</name>
+          <steptime>1.55</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">LEAFLET.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DRM1410-</element>
+            <element itemname="">LEAFLET</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail>《Quantity management》
+Count and plase 10 parts</detail>
+        <image />
+        <startsound />
+      </step>
+      <step no="158" type="1">
+        <stepinfo>
+          <dspno>S0004</dspno>
+          <name>《Paste License Key Label Assy》</name>
+          <steptime>5.75</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">LEAFLET to LABEL.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DXA2304-/J</element>
+            <element itemname="">LICENE KEY LABEL ASS'Y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="159" type="1">
+        <stepinfo>
+          <dspno>S0005</dspno>
+          <name>《WEB CAMERA INSPECTION-LICENSE KEY》</name>
+          <steptime>4.31</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item>MP-1304</item>
+          <item>LICENE KEY HOLDER</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">License Key Check-E1-01-Z01.pdf</playname>
+          <playname xtype="1" xno="2">License Key Check-E1-01-Z02Page 2.pdf</playname>
+          <playname xtype="1" xno="3">License Key Check-E1-01-Z03 Page 3.pdf</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* LICENE KEY ASS'Y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="149" type="1">
+        <stepinfo>
+          <dspno>S0006</dspno>
+          <name>《Take and put》</name>
+          <steptime>1.55</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">IM preparation_Licene Key_JXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* LICENE KEY ASS'Y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail>《Quantity management》
+Count and plase 10 parts</detail>
+        <image />
+        <startsound />
+      </step>
+      <step no="150" type="1">
+        <stepinfo>
+          <dspno>S0007</dspno>
+          <name>《Take and put》</name>
+          <steptime>1.55</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">IM preparation_Sub Manual 1_JXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DRH1453-</element>
+            <element itemname="">SUB MANUAL</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail>《Quantity management》
+Count and plase 10 parts</detail>
+        <image />
+        <startsound />
+      </step>
+      <step no="151" type="1">
+        <stepinfo>
+          <dspno>S0008</dspno>
+          <name>《Take and put》</name>
+          <steptime>1.55</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">IM preparation_Sub Manual 3_JXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DRH1518-</element>
+            <element itemname="">SUB MANUAL</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail>《Quantity management》
+Count and plase 10 parts</detail>
+        <image />
+        <startsound />
+      </step>
+      <step no="154" type="1">
+        <stepinfo>
+          <dspno>S0009</dspno>
+          <name>《Insert into POLYETHYLENE BAG》</name>
+          <steptime>6.9</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">IM preparation_Put into bag_JXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* IM Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="140" type="1">
+        <stepinfo>
+          <dspno>S0010</dspno>
+          <name>《Insert cables into BAG.》</name>
+          <steptime>18.42</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Insert cables_JXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* AC ADAPTER</element>
+            <element itemname="">1</element>
+          </usepart>
+          <usepart partid="" partvol="1">
+            <element itemname="">DDE1150-</element>
+            <element itemname="">USB CONN-CABLE</element>
+            <element itemname="">1</element>
+          </usepart>
+          <usepart partid="" partvol="1">
+            <element itemname="">ADG7079-</element>
+            <element itemname="">AC POWER CORD</element>
+            <element itemname="">1</element>
+          </usepart>
+          <usepart partid="" partvol="5">
+            <element itemname="">ZTA-CT-19CL</element>
+            <element itemname="">CELLOPHANE TAPE</element>
+            <element itemname="">5</element>
+          </usepart>
+        </useparts>
+        <detail>&lt;&lt;Quantity management&gt;&gt;
+Count and place 10 parts.</detail>
+        <image />
+        <startsound />
+      </step>
+      <step no="141" type="1">
+        <stepinfo>
+          <dspno />
+          <name>***PACKING***</name>
+          <steptime />
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Information Packing.jpg</playname>
+        </play>
+        <useparts />
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="49" type="1">
+        <stepinfo>
+          <dspno>Z0001</dspno>
+          <name>《Appearance Inspection》</name>
+          <steptime>105.09</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">XDJ-RR_appearance specifications.pdf</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DXA2366- /J</element>
+            <element itemname="">* XDJ-RR BB Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="28" type="1">
+        <stepinfo>
+          <dspno>Z0002</dspno>
+          <name>《Peel off protection tape》</name>
+          <steptime>6.91</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">JOG PRO.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* XDJ-RR BB Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="29" type="1">
+        <stepinfo>
+          <dspno>Z0003</dspno>
+          <name>《Peel off protection tape》</name>
+          <steptime>1.73</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">LCD PRO.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* XDJ-RR BB Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="30" type="1">
+        <stepinfo>
+          <dspno>Z0004</dspno>
+          <name>《Peel off protection tape》</name>
+          <steptime>1.73</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">LED PRO.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* XDJ-RR BB Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="163" type="1">
+        <stepinfo>
+          <dspno>Z0004_B</dspno>
+          <name>《Peel off protection tape》</name>
+          <steptime>0.86</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">LCD PRO_2.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* XDJ-RR BB Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="60" type="1">
+        <stepinfo>
+          <dspno>Z0005</dspno>
+          <name>《Peel off protection tape》</name>
+          <steptime>3.46</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">DPL PRO.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* XDJ-RR BB Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="27" type="1">
+        <stepinfo>
+          <dspno>Z0006</dspno>
+          <name>《Dust removal by Air blower》</name>
+          <steptime>2.59</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item>Air blower</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">AIR14.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* XDJ-RR BB Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="31" type="1">
+        <stepinfo>
+          <dspno>Z0007</dspno>
+          <name>《Clean the appearance》</name>
+          <steptime>4.61</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item>Cloth</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">CLOTH.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* XDJ-RR BB Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="34" type="1">
+        <stepinfo>
+          <dspno>Z0008</dspno>
+          <name>《Shipment position check》</name>
+          <steptime>27.65</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">XDJ-RR_Shipment position .pdf</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* XDJ-RR BB Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="108" type="1">
+        <stepinfo>
+          <dspno>Z0009</dspno>
+          <name>《WEB CAMERA INSPECTION-SHIPMENT POSITION》</name>
+          <steptime>21.88</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item>MP-1305</item>
+          <item>WEBCAM GUIDE BLOCK</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">WEB CAMERA INSPECTION.pdf</playname>
+          <playname xtype="1" xno="2">770.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* XDJ-RR BB Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="109" type="1">
+        <stepinfo>
+          <dspno>Z0010</dspno>
+          <name>《Unbalance Check》</name>
+          <steptime>18.14</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Unbalance check.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* XDJ-RR BB Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="42" type="1">
+        <stepinfo>
+          <dspno>Z0011</dspno>
+          <name>《Grasps a product, and moves while slipping_turn up side down》</name>
+          <steptime>3.46</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Turn set.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="ep073_assy %1" partvol="1">
+            <element itemname="" />
+            <element itemname="">*XDJ-RR BB Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="72" type="1">
+        <stepinfo>
+          <dspno>Z0012</dspno>
+          <name>《Paste and press》</name>
+          <steptime>13.46</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Name Label_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DRW2772-</element>
+            <element itemname="">LABEL</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="98" type="1">
+        <stepinfo>
+          <dspno>Z0013</dspno>
+          <name>《Sticks serial label》</name>
+          <steptime>3.75</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Serial Label_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Serial No. Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail>VRW1629-</detail>
+        <image />
+        <startsound />
+      </step>
+      <step no="55" type="1">
+        <stepinfo>
+          <dspno>Z0014</dspno>
+          <name>《Serial No. &amp; Destination Writing》</name>
+          <steptime>80.34</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">XDJRRXJ_Packing_(E1-01).pdf</playname>
+          <playname xtype="1" xno="2">XDJRRXJ_Packing_(E1-02).pdf</playname>
+          <playname xtype="1" xno="3">XDJRRXJ-E1-01-Z01.pdf</playname>
+        </play>
+        <useparts />
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="48" type="1">
+        <stepinfo>
+          <dspno>Z0015</dspno>
+          <name>《Read in the barcode of the serial label》</name>
+          <steptime>2.32</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item>PC</item>
+          <item />
+          <item>Bar CODE SCANNER</item>
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">SERIAL SCAN_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Set</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="145" type="1">
+        <stepinfo>
+          <dspno>Z0016</dspno>
+          <name>《Packing Confirmation (Scan Process Card )》</name>
+          <steptime>2.03</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">PTS Scan_Process Card.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Set</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="146" type="1">
+        <stepinfo>
+          <dspno>Z0017</dspno>
+          <name>《Packing Confirmation (Scan Set Serial no. )》</name>
+          <steptime>2.03</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">PTS Scan_Serial no Set.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Set</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="12" type="1">
+        <stepinfo>
+          <dspno>Z0018</dspno>
+          <name>《Take and put Packing Sheet》</name>
+          <steptime>3.46</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">MIRROR MAT.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">RHC1023-</element>
+            <element itemname="">PACKING SHEET</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="13" type="1">
+        <stepinfo>
+          <dspno>Z0019</dspno>
+          <name>《Puts main unit on sheet》</name>
+          <steptime>5.18</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">MIRROR MAT1.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="ep073_assy %1" partvol="1">
+            <element itemname="" />
+            <element itemname="">* SET</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="14" type="1">
+        <stepinfo>
+          <dspno>Z0020</dspno>
+          <name>《Bend ,fold front and rear side of sheet ,and stick cellophane tape》</name>
+          <steptime>6.63</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item>Tape cutter</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">MIRROR MAT2.jpg</playname>
+          <playname xtype="1" xno="2">MIRROR MAT3.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="5">
+            <element itemname="">ZTA-STD.CELLO-18</element>
+            <element itemname="">CELLOPHANE TAPE</element>
+            <element itemname="">5</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="15" type="1">
+        <stepinfo>
+          <dspno>Z0021</dspno>
+          <name>《Fold Left and Right side of sheet ,and stick cellophane tape》</name>
+          <steptime>8.64</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item>Tape cutter</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">MIRROR MAT4.jpg</playname>
+          <playname xtype="1" xno="2">MIRROR MAT5.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="10">
+            <element itemname="">ZTA-STD.CELLO-18</element>
+            <element itemname="">CELLOPHANE TAPE</element>
+            <element itemname="">10</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="110" type="1">
+        <stepinfo>
+          <dspno>Z0022</dspno>
+          <name>《Takes and puts PACKING CASE》</name>
+          <steptime>3.46</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Packing case_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DHG3647-</element>
+            <element itemname="">PACKING CASE</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="164" type="1">
+        <stepinfo>
+          <dspno>Z0023</dspno>
+          <name>《Safety Regulation Mark Check》</name>
+          <steptime>1.73</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Packing Case confirmation_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* PACKING CASE</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="111" type="1">
+        <stepinfo>
+          <dspno>Z0024</dspno>
+          <name>《Stick Serial Label to the Left side of No（English side)》</name>
+          <steptime>4.04</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Shift paste label_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Serial Label Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="112" type="1">
+        <stepinfo>
+          <dspno>Z0025</dspno>
+          <name>《Packing Confirmation (Scan Packing Case Serial bar code)》</name>
+          <steptime>2.03</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Scan serial number label_2_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Serial Label Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="113" type="1">
+        <stepinfo>
+          <dspno>Z0026</dspno>
+          <name>《Packing Confirmation (Scan Packing Case POS code)》</name>
+          <steptime>2.03</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Scan POS Code_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Individual Packing Case</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="114" type="1">
+        <stepinfo>
+          <dspno>Z0027</dspno>
+          <name>《Assemble packing case (bottom)》</name>
+          <steptime>19.59</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Packing assemble 1.jpg</playname>
+          <playname xtype="1" xno="2">Packing assemble 2.jpg</playname>
+          <playname xtype="1" xno="3">Packing assemble 3.jpg</playname>
+          <playname xtype="1" xno="4">Packing assemble 4.jpg</playname>
+          <playname xtype="1" xno="5">Packing assemble 5.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Individual Packing Case</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="115" type="1">
+        <stepinfo>
+          <dspno>Z0028</dspno>
+          <name>《Insert PACKING PAD inside Packing Case》</name>
+          <steptime>4.90</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Packing Pad1_b.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DHA1984-</element>
+            <element itemname="">PACKING PAD</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="116" type="1">
+        <stepinfo>
+          <dspno>Z0029</dspno>
+          <name>《Insert wrapped main unit》</name>
+          <steptime>7.20</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Inside FA Complete Set.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Wrap Set</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="117" type="1">
+        <stepinfo>
+          <dspno>Z0030</dspno>
+          <name>《Insert PACKING PAD on top of Wrapped Product》</name>
+          <steptime>4.90</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Packing Pad2.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DHA1985-</element>
+            <element itemname="">PACKING PAD</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="118" type="1">
+        <stepinfo>
+          <dspno>Z0031</dspno>
+          <name>《Fold PARTITION and insert》</name>
+          <steptime>8.93</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Insert PARTITION.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DHC1104-</element>
+            <element itemname="">PARTITION</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail>&lt;&lt;Quantity management&gt;&gt;
+Count and place 10 parts.</detail>
+        <image />
+        <startsound />
+      </step>
+      <step no="147" type="1">
+        <stepinfo>
+          <dspno>Z0032</dspno>
+          <name>《Packing Confirmation (Scan IM )》</name>
+          <steptime>6.09</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">PTS Scan_IM Ass'y 1_AXJ.jpg</playname>
+          <playname xtype="1" xno="2">PTS Scan_IM Ass'y 2_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* IM Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="119" type="1">
+        <stepinfo>
+          <dspno>Z0033</dspno>
+          <name>《Packing Confirmation ( Leaflet)》</name>
+          <steptime>2.03</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Take out LEAFLET_AXJ.jpg</playname>
+          <playname xtype="1" xno="2">PTS Scan_Licene key DJ.jpg</playname>
+          <playname xtype="1" xno="3">LEAFLET scan 3_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* IM Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="120" type="1">
+        <stepinfo>
+          <dspno>Z0034</dspno>
+          <name>《Fold the bag and taping》</name>
+          <steptime>5.19</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Fold bag.jpg</playname>
+          <playname xtype="1" xno="2">Taping IM BAG.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* IM Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="134" type="1">
+        <stepinfo>
+          <dspno>Z0035</dspno>
+          <name>《Weight Check》</name>
+          <steptime>9.24</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">XDJ-RX-E1-01-Z01.pdf</playname>
+          <playname xtype="1" xno="2">Weight1.pdf</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* IM Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="121" type="1">
+        <stepinfo>
+          <dspno>Z0036</dspno>
+          <name>《Insert IM &amp; Accessories Cable to packing case》</name>
+          <steptime>3.46</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Insert IM to case.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* IM Ass'y &amp; Accessories</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail>《Quantity management》
+Count and plase 10 parts</detail>
+        <image />
+        <startsound />
+      </step>
+      <step no="144" type="1">
+        <stepinfo>
+          <dspno>Z0037</dspno>
+          <name>《Insert PACKING PAD 》</name>
+          <steptime>4.9</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Insert Packing Pad 3.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DHA1988-</element>
+            <element itemname="">PACKING PAD</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="122" type="1">
+        <stepinfo>
+          <dspno>Z0038</dspno>
+          <name>《Fit Spacer &amp; Handle》</name>
+          <steptime>9.19</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">HANDLE.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DEC3784-</element>
+            <element itemname="">SPACER</element>
+            <element itemname="">1</element>
+          </usepart>
+          <usepart partid="" partvol="1">
+            <element itemname="">DEC3783-</element>
+            <element itemname="">HANDLE</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail>&lt;&lt;Quantity management&gt;&gt; 
+quantity control  
+Count and place Parts for ten products</detail>
+        <image />
+        <startsound />
+      </step>
+      <step no="123" type="1">
+        <stepinfo>
+          <dspno>Z0039</dspno>
+          <name>《Fold the flap of packing case and Tape》</name>
+          <steptime>10.66</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Packing assemble top 1.jpg</playname>
+          <playname xtype="1" xno="2">Packing assemble top 2.jpg</playname>
+          <playname xtype="1" xno="3">Packing assemble top 3.jpg</playname>
+          <playname xtype="1" xno="4">Packing assemble top 4.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="15">
+            <element itemname="">ZTA-313-48CL</element>
+            <element itemname="">Tape</element>
+            <element itemname="">15</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="124" type="1">
+        <stepinfo>
+          <dspno>Z0040</dspno>
+          <name>《FMEA check after packing》</name>
+          <steptime>0.29</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">FMEA IM.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* IM Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="125" type="1">
+        <stepinfo>
+          <dspno>Z0041</dspno>
+          <name>《Assembly MASTER CARTON》</name>
+          <steptime>12.24</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Fold MASTER CARTON.jpg</playname>
+          <playname xtype="1" xno="2">Attach tape to master carton bottom.jpg</playname>
+          <playname xtype="1" xno="3">Fold MASTER CARTON 2.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="">DHG3652-</element>
+            <element itemname="">MASTER CARTON</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="126" type="1">
+        <stepinfo>
+          <dspno>Z0042</dspno>
+          <name>《Safety Regulation Mark Check》</name>
+          <steptime>1.73</steptime>
+          <item>0</item>
+          <item>1</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Master Carton Safety Mark_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Master Carton</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="127" type="1">
+        <stepinfo>
+          <dspno>Z0043</dspno>
+          <name>《Paste the Serial Label》</name>
+          <steptime>4.04</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Serial label paste to master carton(S) (2)_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Serial Label Ass'y</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="128" type="1">
+        <stepinfo>
+          <dspno>Z0044</dspno>
+          <name>《Packing Confirmation (Scan Master Carton Serial barcode)》</name>
+          <steptime>2.03</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Scan serial bar code(master carton SY).jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Master Carton</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="129" type="1">
+        <stepinfo>
+          <dspno>Z0045</dspno>
+          <name>《Packing Confirmation (Scan Master Carton  POS code)》</name>
+          <steptime>2.03</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Scan Pos code(master carton)_AXJ.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Master Carton</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="130" type="1">
+        <stepinfo>
+          <dspno>Z0046</dspno>
+          <name>《Insert the packed Main Unit to Master Carton》</name>
+          <steptime>5.77</steptime>
+          <item>1</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">0707_06-1.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="2">
+            <element itemname="" />
+            <element itemname="">* Individual Packing Unit</element>
+            <element itemname="">2</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="131" type="1">
+        <stepinfo>
+          <dspno>Z0047</dspno>
+          <name>《Closed flaps  and Tape》</name>
+          <steptime>6.48</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Attach tape to master carton top.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="90">
+            <element itemname="">ZTA-313-48CL</element>
+            <element itemname="">Tape</element>
+            <element itemname="">90</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="132" type="1">
+        <stepinfo>
+          <dspno>Z0048</dspno>
+          <name>《Confirm in the work, Puts on pallet》</name>
+          <steptime>10.66</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Put on palette.jpg</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="1">
+            <element itemname="" />
+            <element itemname="">* Master Carton</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="161" type="1">
+        <stepinfo>
+          <dspno>Y0001</dspno>
+          <name>《Serial no. Ass'y》</name>
+          <steptime>6</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">XDJRRXJ-M2-52.pdf</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="3">
+            <element itemname="">VRW1269-</element>
+            <element itemname="">LABEL</element>
+            <element itemname="">3</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="162" type="1">
+        <stepinfo>
+          <dspno>Y0002</dspno>
+          <name>《Licene Key Label Ass'y》</name>
+          <steptime>2</steptime>
+          <item>0</item>
+          <item>0</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">XDJRRXJ-M2-54.pdf</playname>
+        </play>
+        <useparts>
+          <usepart partid="" partvol="2.3">
+            <element itemname="">ZDX-R335C-110</element>
+            <element itemname="">INK RIBBON</element>
+            <element itemname="">2.3</element>
+          </usepart>
+          <usepart partid="" partvol="1">
+            <element itemname="">DRW2665-</element>
+            <element itemname="">LABEL</element>
+            <element itemname="">1</element>
+          </usepart>
+        </useparts>
+        <detail />
+        <image />
+        <startsound />
+      </step>
+      <step no="138" type="1">
+        <stepinfo>
+          <dspno>Y0003</dspno>
+          <name>《Safety parts check》</name>
+          <steptime>1.16</steptime>
+          <item>0</item>
+          <item>1</item>
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+          <item />
+        </stepinfo>
+        <play>
+          <playname xtype="1" xno="1">Safety parts list_Packing_AXJ.pdf</playname>
+        </play>
+        <useparts />
+        <detail />
+        <image />
+        <startsound />
+      </step>
+    </process>
+    <xvlfilename>XDJ-RX_PACKING.xv2</xvlfilename>
+  </procedures>
+</workmanual>
