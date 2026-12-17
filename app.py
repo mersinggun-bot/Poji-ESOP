@@ -3,6 +3,7 @@ import zipfile
 import io
 import os
 import re
+import glob
 import json
 import html
 import textwrap
@@ -23,7 +24,7 @@ rc = st.session_state["reset_counter"]
 title_col, reset_col = st.columns([5, 1])
 with title_col:
     st.title("XVL to AWM E-SOP Package Generator")
-    st.caption("Generate a complete Lattice3D AWM E-SOP .zip package from XVL files, Reference AWM ZIPs, Excel/CSV time-studies, or process notes.")
+    st.caption("Generate a complete Lattice3D AWM E-SOP .zip package from XVL files, a permanent GitHub Reference Library, Reference ZIPs, or Excel/CSV time-studies.")
 with reset_col:
     st.write("")
     if st.button("Reset All", type="secondary", use_container_width=True):
@@ -62,6 +63,45 @@ def derive_model_code_from_filename(filename):
     if any(p.upper() == "ASSY" for p in parts):
         return f"{prefix}-ASSY"
     return prefix
+
+def estimate_default_step_time(action_text, part_qty=""):
+    act = action_text.lower()
+    qty = 1
+    try:
+        q_digits = re.findall(r"\d+", str(part_qty))
+        if q_digits:
+            qty = max(1, int(q_digits[0]))
+    except Exception:
+        qty = 1
+
+    if "screw" in act or "fasten" in act:
+        return f"{round(4.03 * qty, 2):.2f}"
+    if "double side tape" in act or "paste" in act:
+        return f"{round(5.18 * max(1, qty // 2), 2):.2f}"
+    if "router cut" in act or "break" in act:
+        return "8.06"
+    if "press" in act:
+        return "11.53"
+    if "jig" in act and ("turn" in act or "upside" in act):
+        return "6.92"
+    if "dry surf" in act or "apply" in act:
+        return "3.46"
+    if "attach" in act or "take a part" in act or "put" in act:
+        return f"{round(3.17 * max(1, qty // 2), 2):.2f}"
+    return "5.00"
+
+def enforce_step_times(df):
+    for idx, row in df.iterrows():
+        dspno = str(row["Step ID (dspno)"]).strip()
+        action = str(row["Process / Action"]).strip()
+        is_section = (dspno == "" or dspno.lower() == "none" or action.startswith("*****"))
+        if is_section:
+            df.at[idx, "Step Time (s)"] = ""
+        else:
+            t_val = str(row["Step Time (s)"]).strip()
+            if not t_val or t_val.lower() in ["none", "nan", "-", "0", "0.0", "0.00"]:
+                df.at[idx, "Step Time (s)"] = estimate_default_step_time(action, row.get("Part Qty", ""))
+    return df
 
 def create_blank_excel_template():
     sample_rows = [
@@ -147,74 +187,138 @@ def create_blank_excel_template():
         df_tmpl.to_excel(writer, index=False, sheet_name="AWM_ESOP_Data")
     return buf.getvalue()
 
-def parse_reference_zip_style(uploaded_zip):
-    if not uploaded_zip:
-        return None
-    try:
-        uploaded_zip.seek(0)
-        with zipfile.ZipFile(uploaded_zip, "r") as zin:
-            target_xml = None
-            for name in zin.namelist():
-                if name.lower().endswith("awm_data.xml"):
-                    target_xml = name
-                    break
-            if not target_xml:
-                return None
+def parse_single_awm_xml_bytes(xml_bytes, source_label):
+    root = ET.fromstring(xml_bytes)
+    sections = []
+    timed_samples = []
+    untimed_samples = []
+    jig_dict = {}
 
-            xml_bytes = zin.read(target_xml)
-            root = ET.fromstring(xml_bytes)
+    for step in root.findall(".//step"):
+        si = step.find("stepinfo")
+        if si is None:
+            continue
+        dspno = (si.findtext("dspno") or "").strip()
+        name = (si.findtext("name") or "").strip()
+        steptime = (si.findtext("steptime") or "").strip()
+        items = [(it.text or "").strip() for it in si.findall("item")]
+        while len(items) < 10:
+            items.append("")
 
-            sections = []
-            sample_steps = []
-            for step in root.findall(".//step"):
-                si = step.find("stepinfo")
-                if si is None:
-                    continue
-                dspno = (si.findtext("dspno") or "").strip()
-                name = (si.findtext("name") or "").strip()
-                steptime = (si.findtext("steptime") or "").strip()
-                items = [(it.text or "").strip() for it in si.findall("item")]
-                while len(items) < 10:
-                    items.append("")
+        part_no, part_name, part_qty = "", "", ""
+        up = step.find(".//usepart")
+        if up is not None:
+            elems = [(el.text or "").strip() for el in up.findall("element")]
+            if len(elems) >= 1:
+                part_no = elems[0]
+            if len(elems) >= 2:
+                part_name = elems[1]
+            if len(elems) >= 3:
+                part_qty = elems[2]
 
-                part_no, part_name, part_qty = "", "", ""
-                up = step.find(".//usepart")
-                if up is not None:
-                    elems = [(el.text or "").strip() for el in up.findall("element")]
-                    if len(elems) >= 1:
-                        part_no = elems[0]
-                    if len(elems) >= 2:
-                        part_name = elems[1]
-                    if len(elems) >= 3:
-                        part_qty = elems[2]
+        if items[2] and items[3]:
+            jig_dict[items[2]] = items[3]
 
-                if not dspno or name.startswith("*****"):
-                    if name:
-                        sections.append(name)
-                else:
-                    if len(sample_steps) < 35:
-                        sample_steps.append({
-                            "dspno": dspno,
-                            "action": name,
-                            "steptime": steptime,
-                            "part_no": part_no,
-                            "part_name": part_name,
-                            "part_qty": part_qty,
-                            "jig_code": items[2],
-                            "tool": items[3],
-                            "sec_tool": items[5],
-                            "torque": items[6],
-                            "ctq": items[7]
-                        })
-
-            return {
-                "xml_path": target_xml,
-                "total_steps": len(root.findall(".//step")),
-                "sections": sections[:20],
-                "sample_steps": sample_steps
+        if not dspno or name.startswith("*****"):
+            if name and name not in sections:
+                sections.append(name)
+        else:
+            entry = {
+                "source": source_label,
+                "dspno": dspno,
+                "action": name,
+                "steptime": steptime,
+                "part_no": part_no,
+                "part_name": part_name,
+                "part_qty": part_qty,
+                "jig_code": items[2],
+                "tool": items[3],
+                "sec_tool": items[5],
+                "torque": items[6],
+                "ctq": items[7]
             }
-    except Exception:
+            if steptime:
+                timed_samples.append(entry)
+            else:
+                untimed_samples.append(entry)
+
+    return {
+        "source": source_label,
+        "total_steps": len(root.findall(".//step")),
+        "sections": sections,
+        "timed_samples": timed_samples,
+        "untimed_samples": untimed_samples,
+        "jigs": jig_dict
+    }
+
+def load_all_reference_knowledge(uploaded_zips):
+    """Combines permanent XML files in GitHub 'reference_library/' with any uploaded Reference ZIPs."""
+    sources = []
+    all_sections = []
+    all_timed = []
+    all_untimed = []
+    all_jigs = {}
+    total_steps_count = 0
+
+    lib_paths = sorted(glob.glob(os.path.join("reference_library", "*.xml")))
+    for path in lib_paths:
+        try:
+            with open(path, "rb") as f:
+                parsed = parse_single_awm_xml_bytes(f.read(), f"Library/{os.path.basename(path)}")
+                sources.append(parsed["source"])
+                total_steps_count += parsed["total_steps"]
+                for s in parsed["sections"]:
+                    if s not in all_sections:
+                        all_sections.append(s)
+                all_timed.extend(parsed["timed_samples"])
+                all_untimed.extend(parsed["untimed_samples"])
+                all_jigs.update(parsed["jigs"])
+        except Exception:
+            continue
+
+    if uploaded_zips:
+        for zf in uploaded_zips:
+            try:
+                zf.seek(0)
+                with zipfile.ZipFile(zf, "r") as zin:
+                    target_xml = None
+                    for name in zin.namelist():
+                        if name.lower().endswith("awm_data.xml"):
+                            target_xml = name
+                            break
+                    if target_xml:
+                        parsed = parse_single_awm_xml_bytes(zin.read(target_xml), f"Uploaded/{zf.name}")
+                        sources.append(parsed["source"])
+                        total_steps_count += parsed["total_steps"]
+                        for s in parsed["sections"]:
+                            if s not in all_sections:
+                                all_sections.append(s)
+                        all_timed.extend(parsed["timed_samples"])
+                        all_untimed.extend(parsed["untimed_samples"])
+                        all_jigs.update(parsed["jigs"])
+            except Exception:
+                continue
+
+    if not sources:
         return None
+
+    # Sample evenly across all loaded sources so every model contributes patterns
+    sampled_steps = []
+    if all_timed:
+        step_stride = max(1, len(all_timed) // 40)
+        sampled_steps.extend(all_timed[::step_stride][:40])
+    if len(sampled_steps) < 40 and all_untimed:
+        needed = 40 - len(sampled_steps)
+        sampled_steps.extend(all_untimed[:needed])
+
+    return {
+        "sources": sources,
+        "lib_file_count": len(lib_paths),
+        "total_steps": total_steps_count,
+        "sections": all_sections[:35],
+        "jigs": dict(list(all_jigs.items())[:30]),
+        "sample_steps": sampled_steps
+    }
 
 with st.sidebar:
     st.header("Configuration")
@@ -237,7 +341,7 @@ with st.sidebar:
         key=f"language_mode_{rc}"
     )
     learn_ref_style = st.checkbox(
-        "Learn step phrasing, sections & tooling style from Reference ZIP",
+        "Learn phrasing, sections, times & jigs from Reference Library + ZIPs",
         value=True,
         key=f"learn_ref_style_{rc}"
     )
@@ -246,6 +350,16 @@ with st.sidebar:
         value=True,
         key=f"auto_generate_cards_{rc}"
     )
+    st.divider()
+    st.subheader("Permanent Library Status")
+    saved_xmls = sorted(glob.glob(os.path.join("reference_library", "*.xml")))
+    if saved_xmls:
+        st.success(f"{len(saved_xmls)} permanent XML file(s) active in `reference_library/`:")
+        for p in saved_xmls:
+            st.caption(f"• {os.path.basename(p)}")
+    else:
+        st.caption("No files in `reference_library/` yet. Add `.xml` files to your GitHub repo folder `reference_library/` to remember them permanently.")
+
     st.divider()
     st.subheader("Spreadsheet Template")
     st.download_button(
@@ -262,7 +376,7 @@ with st.sidebar:
         st.session_state["reset_counter"] = rc + 1
         st.rerun()
 
-st.subheader("1. Upload XVL Model & Reference AWM Package")
+st.subheader("1. Upload XVL Model & Reference AWM Packages")
 col1, col2 = st.columns(2)
 with col1:
     xvl_file = st.file_uploader(
@@ -271,10 +385,11 @@ with col1:
         key=f"xvl_file_{rc}"
     )
 with col2:
-    ref_zip_file = st.file_uploader(
-        "Upload Reference AWM E-SOP ZIP (Optional - e.g. ep163_esop.zip)",
+    ref_zip_files = st.file_uploader(
+        "Upload Reference AWM E-SOP ZIP(s) (Optional - supports multiple .zip files; 1st ZIP also provides Web Player shell)",
         type=["zip"],
-        key=f"ref_zip_file_{rc}"
+        accept_multiple_files=True,
+        key=f"ref_zip_files_{rc}"
     )
 
 auto_detected_model = ""
@@ -284,14 +399,13 @@ if xvl_file is not None:
         st.session_state[f"last_xvl_name_{rc}"] = xvl_file.name
         st.session_state[f"model_code_{rc}"] = auto_detected_model
 
-ref_style_data = None
-if ref_zip_file is not None:
-    ref_style_data = parse_reference_zip_style(ref_zip_file)
-    if ref_style_data and learn_ref_style:
-        st.info(
-            f"Learned factory style from **{ref_zip_file.name}** "
-            f"({ref_style_data['total_steps']} steps, {len(ref_style_data['sections'])} sections detected in `{ref_style_data['xml_path']}`)."
-        )
+ref_knowledge = load_all_reference_knowledge(ref_zip_files)
+if ref_knowledge and learn_ref_style:
+    st.info(
+        f"Factory Knowledge Base Active: Learning from **{len(ref_knowledge['sources'])} source(s)** "
+        f"({', '.join(ref_knowledge['sources'])}) — **{ref_knowledge['total_steps']} total steps**, "
+        f"**{len(ref_knowledge['sections'])} section patterns**, and **{len(ref_knowledge['jigs'])} jig codes**."
+    )
 
 st.subheader("2. Document Header & Metadata")
 h1, h2, h3, h4 = st.columns(4)
@@ -331,7 +445,7 @@ with tab_excel:
 
 with tab_text:
     raw_notes = st.text_area(
-        "Assembly Notes, Jigs, Torque Specs & Sequence (Optional if XVL, Reference ZIP, or Excel is uploaded):",
+        "Assembly Notes, Jigs, Torque Specs & Sequence (Optional if XVL, Reference Library/ZIP, or Excel is provided):",
         height=160,
         placeholder="Example: ***** PCB BREAKING ***** | S0001: Router Cut MAIN Ass'y (Part: DWX5372-, Qty: 1) | S0008: Put on Jig MK-2163 & Apply Dry Surf",
         key=f"raw_notes_{rc}"
@@ -365,13 +479,15 @@ def extract_xvl_metadata(uploaded_xvl):
         "extracted_tokens": unique_tokens
     }
 
-def normalize_dataframe(df):
+def normalize_dataframe(df, fill_missing_times=True):
     for col in AWM_COLUMNS:
         if col not in df.columns:
             df[col] = ""
     df = df[AWM_COLUMNS].copy()
     for col in AWM_COLUMNS:
         df[col] = df[col].fillna("").astype(str)
+    if fill_missing_times:
+        df = enforce_step_times(df)
     return df
 
 def render_step_card_jpeg(model_name, step_row, xvl_filename=""):
@@ -738,7 +854,7 @@ if generate_clicked:
                 df_raw = pd.read_excel(uploaded_sheet)
 
             if sheet_import_mode.startswith("Direct Load"):
-                st.session_state["awm_df"] = normalize_dataframe(df_raw)
+                st.session_state["awm_df"] = normalize_dataframe(df_raw, fill_missing_times=True)
                 st.success(f"Loaded {len(df_raw)} rows directly from {uploaded_sheet.name}.")
             else:
                 if not api_key:
@@ -748,8 +864,8 @@ if generate_clicked:
                         client = genai.Client(api_key=api_key)
                         csv_preview = df_raw.to_csv(index=False)
                         style_hint = ""
-                        if ref_style_data and learn_ref_style:
-                            style_hint = f"\nFollow the exact section style and terminology from this reference E-SOP:\n{json.dumps(ref_style_data['sample_steps'][:12])}\n"
+                        if ref_knowledge and learn_ref_style:
+                            style_hint = f"\nFollow the exact section style and terminology from our factory library:\n{json.dumps(ref_knowledge['sample_steps'][:15])}\n"
 
                         map_prompt = f"""
                         You are a Manufacturing Engineer converting an assembly spreadsheet into Lattice3D AWM E-SOP format.
@@ -757,7 +873,8 @@ if generate_clicked:
                         {json.dumps(AWM_COLUMNS)}
                         {style_hint}
                         Rules:
-                        - Preserve section divider rows as "***** SECTION NAME *****" with empty "Step ID (dspno)".
+                        - Preserve section divider rows as "***** SECTION NAME *****" with empty "Step ID (dspno)" and empty "Step Time (s)".
+                        - EVERY non-section step row MUST have a numeric standard time in seconds (2 decimal places, e.g., "3.46", "12.50", "24.19") in "Step Time (s)". Never leave "Step Time (s)" blank on operator steps.
                         - Assign sequential "Seq No" starting from 1.
                         - Format step IDs as S0001, S0002, etc. if missing.
                         - Output Language: {language_mode}.
@@ -766,7 +883,7 @@ if generate_clicked:
                         {csv_preview}
                         """
                         response = call_gemini_with_fallback(client, gemini_model, map_prompt, temp=0.1)
-                        mapped_df = normalize_dataframe(pd.DataFrame(json.loads(response.text)))
+                        mapped_df = normalize_dataframe(pd.DataFrame(json.loads(response.text)), fill_missing_times=True)
                         st.session_state["awm_df"] = mapped_df
                         st.success("Spreadsheet mapped into Lattice3D AWM format.")
         else:
@@ -775,17 +892,18 @@ if generate_clicked:
             elif not xvl_file and not raw_notes.strip():
                 st.warning("Please upload an XVL file, upload a spreadsheet, or enter process notes.")
             else:
-                with st.spinner("Analyzing XVL structure & Reference ZIP style to generate AWM E-SOP steps..."):
+                with st.spinner("Analyzing XVL structure & Factory Reference Knowledge to generate AWM E-SOP steps..."):
                     xvl_info = extract_xvl_metadata(xvl_file)
                     client = genai.Client(api_key=api_key)
 
                     ref_style_block = ""
-                    if ref_style_data and learn_ref_style:
+                    if ref_knowledge and learn_ref_style:
                         ref_style_block = f"""
-                        REFERENCE FACTORY STYLE (Learned from {ref_zip_file.name}):
-                        Match the exact shop-floor action phrasing (e.g. "Take a part & put on Jig", "Fasten SCREW", "Paste Double Side Tape", "Router Cut ... Ass'y"), section header formatting ("***** SECTION NAME *****"), standard time precision (2 decimal places), jig code style (e.g. MK-xxxx / MP-xxxx), and torque format (e.g. "0.17 (0.14 ~ 0.20)") shown in these reference examples:
-                        Sample Sections: {json.dumps(ref_style_data['sections'])}
-                        Sample Steps: {json.dumps(ref_style_data['sample_steps'][:25])}
+                        FACTORY REFERENCE KNOWLEDGE BASE (Learned from {len(ref_knowledge['sources'])} E-SOPs: {', '.join(ref_knowledge['sources'])}):
+                        Match the exact shop-floor action phrasing (e.g. "Take a part & put on Jig", "Fasten SCREW", "Paste Double Side Tape", "Router Cut ... Ass'y"), section header formatting ("***** SECTION NAME *****"), standard time precision (2 decimal places), jig code style (MK-xxxx / MP-xxxx), and torque format (e.g. "0.17 (0.14 ~ 0.20)") shown in these factory reference examples:
+                        Known Section Patterns: {json.dumps(ref_knowledge['sections'])}
+                        Known Jig Codes & Names: {json.dumps(ref_knowledge['jigs'])}
+                        Sample Steps across Reference Models: {json.dumps(ref_knowledge['sample_steps'])}
                         """
 
                     prompt = f"""
@@ -805,9 +923,9 @@ if generate_clicked:
 
                     Rules:
                     - Adapt the parts, sub-assemblies, and steps to fit {effective_model_code} and the XVL tokens while following the learned factory writing style.
-                    - Include section header rows with empty "Step ID (dspno)" and "***** SECTION NAME *****" in "Process / Action".
+                    - Include section header rows with empty "Step ID (dspno)", empty "Step Time (s)", and "***** SECTION NAME *****" in "Process / Action".
                     - Number real operator steps sequentially in "Step ID (dspno)" as S0001, S0002, S0003, etc.
-                    - Put standard time in seconds (e.g. "3.46", "12.50") in "Step Time (s)".
+                    - CRITICAL: Every single operator step (S0001, S0002, etc.) MUST include a realistic standard time in seconds with 2 decimal places (e.g., "3.46", "8.06", "12.50", "24.19") in "Step Time (s)". Do NOT leave "Step Time (s)" empty for any numbered step!
                     - Put Jig codes in "Jig Code (item 3)".
                     - Put Tool/Jig names in "Tool / Jig Name (item 4)".
                     - Put Secondary tools in "Secondary Tool (item 6)".
@@ -816,7 +934,7 @@ if generate_clicked:
                     """
 
                     response = call_gemini_with_fallback(client, gemini_model, prompt, temp=0.2)
-                    gen_df = normalize_dataframe(pd.DataFrame(json.loads(response.text)))
+                    gen_df = normalize_dataframe(pd.DataFrame(json.loads(response.text)), fill_missing_times=True)
                     st.session_state["awm_df"] = gen_df
                     st.success(f"Generated AWM E-SOP steps for {effective_model_code}!")
     except Exception as e:
@@ -860,9 +978,10 @@ if "awm_df" in st.session_state:
 
     zip_buffer = io.BytesIO()
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zout:
-        if ref_zip_file is not None:
-            ref_zip_file.seek(0)
-            with zipfile.ZipFile(ref_zip_file, "r") as zin:
+        if ref_zip_files and len(ref_zip_files) > 0:
+            primary_zip = ref_zip_files[0]
+            primary_zip.seek(0)
+            with zipfile.ZipFile(primary_zip, "r") as zin:
                 for item in zin.infolist():
                     fname = item.filename
                     if fname in ["template/data/awm_data.xml", "template/data/awm_partslist.xml"]:
