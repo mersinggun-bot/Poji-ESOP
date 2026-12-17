@@ -15,8 +15,23 @@ from google.genai import types
 
 st.set_page_config(page_title="XVL to AWM E-SOP Generator", layout="wide")
 
-st.title("XVL to AWM E-SOP Package Generator")
-st.caption("Generate a complete Lattice3D AWM E-SOP .zip package from XVL files, Excel/CSV time-studies, or process notes.")
+if "reset_counter" not in st.session_state:
+    st.session_state["reset_counter"] = 0
+
+rc = st.session_state["reset_counter"]
+
+title_col, reset_col = st.columns([5, 1])
+with title_col:
+    st.title("XVL to AWM E-SOP Package Generator")
+    st.caption("Generate a complete Lattice3D AWM E-SOP .zip package from XVL files, Reference AWM ZIPs, Excel/CSV time-studies, or process notes.")
+with reset_col:
+    st.write("")
+    if st.button("Reset All", type="secondary", use_container_width=True):
+        for k in list(st.session_state.keys()):
+            if k != "reset_counter":
+                del st.session_state[k]
+        st.session_state["reset_counter"] = rc + 1
+        st.rerun()
 
 AWM_COLUMNS = [
     "Seq No",
@@ -118,6 +133,76 @@ def create_blank_excel_template():
         df_tmpl.to_excel(writer, index=False, sheet_name="AWM_ESOP_Data")
     return buf.getvalue()
 
+def parse_reference_zip_style(uploaded_zip):
+    """Extracts section headers, sample steps, tooling, and phrasing patterns from awm_data.xml inside a Reference AWM ZIP."""
+    if not uploaded_zip:
+        return None
+    try:
+        uploaded_zip.seek(0)
+        with zipfile.ZipFile(uploaded_zip, "r") as zin:
+            target_xml = None
+            for name in zin.namelist():
+                if name.lower().endswith("awm_data.xml"):
+                    target_xml = name
+                    break
+            if not target_xml:
+                return None
+
+            xml_bytes = zin.read(target_xml)
+            root = ET.fromstring(xml_bytes)
+
+            sections = []
+            sample_steps = []
+            for step in root.findall(".//step"):
+                si = step.find("stepinfo")
+                if si is None:
+                    continue
+                dspno = (si.findtext("dspno") or "").strip()
+                name = (si.findtext("name") or "").strip()
+                steptime = (si.findtext("steptime") or "").strip()
+                items = [(it.text or "").strip() for it in si.findall("item")]
+                while len(items) < 10:
+                    items.append("")
+
+                part_no, part_name, part_qty = "", "", ""
+                up = step.find(".//usepart")
+                if up is not None:
+                    elems = [(el.text or "").strip() for el in up.findall("element")]
+                    if len(elems) >= 1:
+                        part_no = elems[0]
+                    if len(elems) >= 2:
+                        part_name = elems[1]
+                    if len(elems) >= 3:
+                        part_qty = elems[2]
+
+                if not dspno or name.startswith("*****"):
+                    if name:
+                        sections.append(name)
+                else:
+                    if len(sample_steps) < 35:
+                        sample_steps.append({
+                            "dspno": dspno,
+                            "action": name,
+                            "steptime": steptime,
+                            "part_no": part_no,
+                            "part_name": part_name,
+                            "part_qty": part_qty,
+                            "jig_code": items[2],
+                            "tool": items[3],
+                            "sec_tool": items[5],
+                            "torque": items[6],
+                            "ctq": items[7]
+                        })
+
+            return {
+                "xml_path": target_xml,
+                "total_steps": len(root.findall(".//step")),
+                "sections": sections[:20],
+                "sample_steps": sample_steps
+            }
+    except Exception:
+        return None
+
 with st.sidebar:
     st.header("Configuration")
     secret_key = ""
@@ -129,16 +214,24 @@ with st.sidebar:
     gemini_model = st.selectbox(
         "Gemini Model",
         ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview"],
-        index=0
+        index=0,
+        key=f"gemini_model_{rc}"
     )
     language_mode = st.selectbox(
         "Instruction Language",
         ["English", "Bilingual (English + Bahasa Melayu)", "Bilingual (English + Japanese)"],
-        index=0
+        index=0,
+        key=f"language_mode_{rc}"
+    )
+    learn_ref_style = st.checkbox(
+        "Learn step phrasing, sections & tooling style from Reference ZIP",
+        value=True,
+        key=f"learn_ref_style_{rc}"
     )
     auto_generate_cards = st.checkbox(
         "Auto-generate 2D Step Cards (.jpg) when no photos are uploaded",
-        value=True
+        value=True,
+        key=f"auto_generate_cards_{rc}"
     )
     st.divider()
     st.subheader("Spreadsheet Template")
@@ -148,30 +241,48 @@ with st.sidebar:
         file_name="AWM_ESOP_Template.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
+    st.divider()
+    if st.button("Reset All Fields & Data", use_container_width=True, key=f"sidebar_reset_{rc}"):
+        for k in list(st.session_state.keys()):
+            if k != "reset_counter":
+                del st.session_state[k]
+        st.session_state["reset_counter"] = rc + 1
+        st.rerun()
 
 st.subheader("1. Upload XVL Model & Reference AWM Package")
 col1, col2 = st.columns(2)
 with col1:
     xvl_file = st.file_uploader(
         "Upload Lattice3D XVL File (.xv2, .xv3, .xvl)",
-        type=["xv2", "xv3", "xvl"]
+        type=["xv2", "xv3", "xvl"],
+        key=f"xvl_file_{rc}"
     )
 with col2:
     ref_zip_file = st.file_uploader(
         "Upload Reference AWM E-SOP ZIP (Optional - e.g. ep163_esop.zip)",
-        type=["zip"]
+        type=["zip"],
+        key=f"ref_zip_file_{rc}"
     )
+
+ref_style_data = None
+if ref_zip_file is not None:
+    ref_style_data = parse_reference_zip_style(ref_zip_file)
+    if ref_style_data and learn_ref_style:
+        st.info(
+            f"Learned factory style from **{ref_zip_file.name}** "
+            f"({ref_style_data['total_steps']} steps, {len(ref_style_data['sections'])} sections detected in `{ref_style_data['xml_path']}`)."
+        )
 
 st.subheader("2. Document Header & Metadata")
 h1, h2, h3, h4 = st.columns(4)
 with h1:
-    model_code = st.text_input("Model / Assembly Code", value="EP145-ASSY")
+    model_code = st.text_input("Model / Assembly Code", value="EP145-ASSY", key=f"model_code_{rc}")
 with h2:
-    doc_title = st.text_input("E-SOP Title", value="Main Assembly Work Manual")
+    doc_title = st.text_input("E-SOP Title", value="Main Assembly Work Manual", key=f"doc_title_{rc}")
 with h3:
-    author_name = st.text_input("Prepared By", value="Manufacturing Eng.")
+    author_name = st.text_input("Prepared By", value="Manufacturing Eng.", key=f"author_name_{rc}")
 with h4:
-    rev_code = st.text_input("Revision", value="Rev 01")
+    rev_code = st.text_input("Revision", value="Rev 01", key=f"rev_code_{rc}")
 
 st.subheader("3. Process Input (Excel/CSV Upload OR Text Notes)")
 tab_excel, tab_text = st.tabs(["Upload Excel / CSV Time-Study Sheet", "Type / Paste Process Notes"])
@@ -179,7 +290,8 @@ tab_excel, tab_text = st.tabs(["Upload Excel / CSV Time-Study Sheet", "Type / Pa
 with tab_excel:
     uploaded_sheet = st.file_uploader(
         "Upload Assembly BOM / Time-Study (.xlsx, .xls, .csv)",
-        type=["xlsx", "xls", "csv"]
+        type=["xlsx", "xls", "csv"],
+        key=f"uploaded_sheet_{rc}"
     )
     sheet_import_mode = st.radio(
         "Spreadsheet Import Mode",
@@ -187,20 +299,23 @@ with tab_excel:
             "Direct Load (Matches AWM_ESOP_Template.xlsx columns - No API key needed)",
             "AI Smart Mapping (Auto-convert any custom engineering Excel/CSV via Gemini)"
         ],
-        index=0
+        index=0,
+        key=f"sheet_import_mode_{rc}"
     )
 
 with tab_text:
     raw_notes = st.text_area(
-        "Assembly Notes, Jigs, Torque Specs & Sequence (Optional if XVL or Excel is uploaded):",
+        "Assembly Notes, Jigs, Torque Specs & Sequence (Optional if XVL, Reference ZIP, or Excel is uploaded):",
         height=160,
-        placeholder="Example: ***** PCB BREAKING ***** | S0001: Router Cut MAIN Ass'y (Part: DWX5372-, Qty: 1) | S0008: Put on Jig MK-2163 & Apply Dry Surf"
+        placeholder="Example: ***** PCB BREAKING ***** | S0001: Router Cut MAIN Ass'y (Part: DWX5372-, Qty: 1) | S0008: Put on Jig MK-2163 & Apply Dry Surf",
+        key=f"raw_notes_{rc}"
     )
 
 uploaded_images = st.file_uploader(
     "Upload Step Photos (Optional - e.g., S0001.jpg, S0008.jpg - overrides auto-generated cards)",
     type=["jpg", "jpeg", "png"],
-    accept_multiple_files=True
+    accept_multiple_files=True,
+    key=f"uploaded_images_{rc}"
 )
 
 def extract_xvl_metadata(uploaded_xvl):
@@ -216,7 +331,7 @@ def extract_xvl_metadata(uploaded_xvl):
         if s not in seen and not s.isdigit():
             seen.add(s)
             unique_tokens.append(s)
-        if len(unique_tokens) >= 60:
+        if len(unique_tokens) >= 80:
             break
     return {
         "filename": uploaded_xvl.name,
@@ -577,7 +692,18 @@ def call_gemini_with_fallback(client, primary_model, prompt_text, temp=0.2):
             raise err
     raise last_err
 
-if st.button("Generate Lattice AWM E-SOP Package", type="primary"):
+btn_gen_col, btn_reset_col = st.columns([3, 1])
+with btn_gen_col:
+    generate_clicked = st.button("Generate Lattice AWM E-SOP Package", type="primary", use_container_width=True)
+with btn_reset_col:
+    if st.button("Reset All", use_container_width=True, key=f"bottom_reset_{rc}"):
+        for k in list(st.session_state.keys()):
+            if k != "reset_counter":
+                del st.session_state[k]
+        st.session_state["reset_counter"] = rc + 1
+        st.rerun()
+
+if generate_clicked:
     try:
         if uploaded_sheet is not None:
             if uploaded_sheet.name.lower().endswith(".csv"):
@@ -595,11 +721,15 @@ if st.button("Generate Lattice AWM E-SOP Package", type="primary"):
                     with st.spinner("AI is mapping your spreadsheet columns into Lattice3D AWM format..."):
                         client = genai.Client(api_key=api_key)
                         csv_preview = df_raw.to_csv(index=False)
+                        style_hint = ""
+                        if ref_style_data and learn_ref_style:
+                            style_hint = f"\nFollow the exact section style and terminology from this reference E-SOP:\n{json.dumps(ref_style_data['sample_steps'][:12])}\n"
+
                         map_prompt = f"""
                         You are a Manufacturing Engineer converting an assembly spreadsheet into Lattice3D AWM E-SOP format.
                         Map the spreadsheet rows below into a JSON array using these exact keys:
                         {json.dumps(AWM_COLUMNS)}
-
+                        {style_hint}
                         Rules:
                         - Preserve section divider rows as "***** SECTION NAME *****" with empty "Step ID (dspno)".
                         - Assign sequential "Seq No" starting from 1.
@@ -619,38 +749,50 @@ if st.button("Generate Lattice AWM E-SOP Package", type="primary"):
             elif not xvl_file and not raw_notes.strip():
                 st.warning("Please upload an XVL file, upload a spreadsheet, or enter process notes.")
             else:
-                with st.spinner("Analyzing XVL structure and generating AWM E-SOP steps..."):
+                with st.spinner("Analyzing XVL structure & Reference ZIP style to generate AWM E-SOP steps..."):
                     xvl_info = extract_xvl_metadata(xvl_file)
                     client = genai.Client(api_key=api_key)
 
+                    ref_style_block = ""
+                    if ref_style_data and learn_ref_style:
+                        ref_style_block = f"""
+                        REFERENCE FACTORY STYLE (Learned from {ref_zip_file.name}):
+                        Match the exact shop-floor action phrasing (e.g. "Take a part & put on Jig", "Fasten SCREW", "Paste Double Side Tape", "Router Cut ... Ass'y"), section header formatting ("***** SECTION NAME *****"), standard time precision (2 decimal places), jig code style (e.g. MK-xxxx / MP-xxxx), and torque format (e.g. "0.17 (0.14 ~ 0.20)") shown in these reference examples:
+                        Sample Sections: {json.dumps(ref_style_data['sections'])}
+                        Sample Steps: {json.dumps(ref_style_data['sample_steps'][:25])}
+                        """
+
                     prompt = f"""
-                    You are a Manufacturing & Industrial Engineer creating a Lattice3D AWM E-SOP.
-                    Generate a structured step-by-step assembly sequence matching Lattice3D workmanual XML fields.
+                    You are a Manufacturing & Industrial Engineer creating a Lattice3D AWM E-SOP for {model_code}.
+                    Generate a comprehensive, realistic step-by-step assembly sequence matching Lattice3D workmanual XML fields.
 
                     Model Code: {model_code}
                     E-SOP Title: {doc_title}
                     Language: {language_mode}
                     XVL File Info: {json.dumps(xvl_info)}
-                    Process Notes:
+                    {ref_style_block}
+                    Additional Process Notes:
                     {raw_notes}
 
                     Return ONLY a JSON array of objects with these exact keys:
                     {json.dumps(AWM_COLUMNS)}
 
                     Rules:
+                    - Adapt the parts, sub-assemblies, and steps to fit {model_code} and the XVL tokens while following the learned factory writing style.
                     - Include section header rows with empty "Step ID (dspno)" and "***** SECTION NAME *****" in "Process / Action".
                     - Number real operator steps sequentially in "Step ID (dspno)" as S0001, S0002, S0003, etc.
                     - Put standard time in seconds (e.g. "3.46", "12.50") in "Step Time (s)".
-                    - Put Jig codes (e.g. "MK-2163") in "Jig Code (item 3)".
+                    - Put Jig codes in "Jig Code (item 3)".
                     - Put Tool/Jig names in "Tool / Jig Name (item 4)".
-                    - Put Torque specs (e.g. "0.17 (0.14 ~ 0.20)") in "Torque / Spec (item 7)".
+                    - Put Secondary tools in "Secondary Tool (item 6)".
+                    - Put Torque specs in "Torque / Spec (item 7)".
                     - Put CTQ/Quality warnings in "CTQ / Note (item 8)".
                     """
 
                     response = call_gemini_with_fallback(client, gemini_model, prompt, temp=0.2)
                     gen_df = normalize_dataframe(pd.DataFrame(json.loads(response.text)))
                     st.session_state["awm_df"] = gen_df
-                    st.success("Generated AWM E-SOP steps.")
+                    st.success("Generated AWM E-SOP steps using your Reference ZIP style!")
     except Exception as e:
         st.error(f"Error generating E-SOP: {e}")
 
@@ -659,7 +801,8 @@ if "awm_df" in st.session_state:
     edited_df = st.data_editor(
         st.session_state["awm_df"],
         num_rows="dynamic",
-        use_container_width=True
+        use_container_width=True,
+        key=f"awm_editor_{rc}"
     )
 
     uploaded_img_names = {img.name for img in uploaded_images} if uploaded_images else set()
