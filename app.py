@@ -126,6 +126,11 @@ with st.sidebar:
     except Exception:
         secret_key = ""
     api_key = st.text_input("Gemini API Key", value=secret_key, type="password")
+    gemini_model = st.selectbox(
+        "Gemini Model",
+        ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview"],
+        index=0
+    )
     language_mode = st.selectbox(
         "Instruction Language",
         ["English", "Bilingual (English + Bahasa Melayu)", "Bilingual (English + Japanese)"],
@@ -548,6 +553,30 @@ def build_standalone_viewer_html(model_name, title, author, rev, xvl_name, df_st
 </body>
 </html>""".encode("utf-8")
 
+def call_gemini_with_fallback(client, primary_model, prompt_text, temp=0.2):
+    fallback_models = [primary_model, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview"]
+    tried = []
+    last_err = None
+    for m in fallback_models:
+        if m in tried:
+            continue
+        tried.append(m)
+        try:
+            return client.models.generate_content(
+                model=m,
+                contents=[prompt_text],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=temp
+                )
+            )
+        except Exception as err:
+            last_err = err
+            if "404" in str(err) or "NOT_FOUND" in str(err):
+                continue
+            raise err
+    raise last_err
+
 if st.button("Generate Lattice AWM E-SOP Package", type="primary"):
     try:
         if uploaded_sheet is not None:
@@ -580,14 +609,7 @@ if st.button("Generate Lattice AWM E-SOP Package", type="primary"):
                         Spreadsheet CSV Data:
                         {csv_preview}
                         """
-                        response = client.models.generate_content(
-                            model="gemini-2.5-flash",
-                            contents=[map_prompt],
-                            config=types.GenerateContentConfig(
-                                response_mime_type="application/json",
-                                temperature=0.1
-                            )
-                        )
+                        response = call_gemini_with_fallback(client, gemini_model, map_prompt, temp=0.1)
                         mapped_df = normalize_dataframe(pd.DataFrame(json.loads(response.text)))
                         st.session_state["awm_df"] = mapped_df
                         st.success("Spreadsheet mapped into Lattice3D AWM format.")
@@ -625,14 +647,7 @@ if st.button("Generate Lattice AWM E-SOP Package", type="primary"):
                     - Put CTQ/Quality warnings in "CTQ / Note (item 8)".
                     """
 
-                    response = client.models.generate_content(
-                        model="gemini-2.5-flash",
-                        contents=[prompt],
-                        config=types.GenerateContentConfig(
-                            response_mime_type="application/json",
-                            temperature=0.2
-                        )
-                    )
+                    response = call_gemini_with_fallback(client, gemini_model, prompt, temp=0.2)
                     gen_df = normalize_dataframe(pd.DataFrame(json.loads(response.text)))
                     st.session_state["awm_df"] = gen_df
                     st.success("Generated AWM E-SOP steps.")
