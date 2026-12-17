@@ -24,7 +24,7 @@ rc = st.session_state["reset_counter"]
 title_col, reset_col = st.columns([5, 1])
 with title_col:
     st.title("XVL to AWM E-SOP Package Generator")
-    st.caption("Generate a complete Lattice3D AWM E-SOP .zip package from XVL files, a permanent GitHub Reference Library, Reference ZIPs, or Excel/CSV time-studies.")
+    st.caption("Generate a complete Lattice3D AWM E-SOP .zip package (Main Assembly or Packing / Backbone) from XVL files, GitHub Reference Library, Reference ZIPs, or Excel/CSV time-studies.")
 with reset_col:
     st.write("")
     if st.button("Reset All", type="secondary", use_container_width=True):
@@ -50,7 +50,20 @@ AWM_COLUMNS = [
     "Image Files"
 ]
 
-def derive_model_code_from_filename(filename):
+PACKING_KEYWORDS = ["pack", "packing", "backbone", "carton", "box", "polybag", "cushion", "accessory", "accessories", "label", "serial", "wrapping"]
+
+def is_packing_source(name, sections=None):
+    low = name.lower()
+    if any(k in low for k in PACKING_KEYWORDS):
+        return True
+    if sections:
+        sec_text = " ".join(sections).lower()
+        pack_hits = sum(1 for k in PACKING_KEYWORDS if k in sec_text)
+        if pack_hits >= 2:
+            return True
+    return False
+
+def derive_model_code_from_filename(filename, esop_type="Main Assembly E-SOP"):
     if not filename:
         return ""
     stem = os.path.splitext(filename)[0]
@@ -58,11 +71,8 @@ def derive_model_code_from_filename(filename):
     if not parts:
         return stem
     prefix = parts[0].upper()
-    if len(parts) >= 2 and parts[1].upper() in ["ASSY", "MAIN", "SUB", "PCB", "JOG", "MIXER"]:
-        return f"{prefix}-{parts[1].upper()}"
-    if any(p.upper() == "ASSY" for p in parts):
-        return f"{prefix}-ASSY"
-    return prefix
+    suffix = "PACKING" if "Packing" in esop_type else "ASSY"
+    return f"{prefix}-{suffix}"
 
 def estimate_default_step_time(action_text, part_qty=""):
     act = action_text.lower()
@@ -76,8 +86,12 @@ def estimate_default_step_time(action_text, part_qty=""):
 
     if "screw" in act or "fasten" in act:
         return f"{round(4.03 * qty, 2):.2f}"
-    if "double side tape" in act or "paste" in act:
+    if "double side tape" in act or "paste" in act or "tape" in act or "seal" in act:
         return f"{round(5.18 * max(1, qty // 2), 2):.2f}"
+    if "carton" in act or "box" in act or "cushion" in act or "polybag" in act or "pack" in act:
+        return f"{round(6.50 * max(1, qty // 2), 2):.2f}"
+    if "label" in act or "scan" in act or "barcode" in act:
+        return "4.20"
     if "router cut" in act or "break" in act:
         return "8.06"
     if "press" in act:
@@ -242,8 +256,10 @@ def parse_single_awm_xml_bytes(xml_bytes, source_label):
             else:
                 untimed_samples.append(entry)
 
+    category = "packing" if is_packing_source(source_label, sections) else "assy"
     return {
         "source": source_label,
+        "category": category,
         "total_steps": len(root.findall(".//step")),
         "sections": sections,
         "timed_samples": timed_samples,
@@ -251,28 +267,16 @@ def parse_single_awm_xml_bytes(xml_bytes, source_label):
         "jigs": jig_dict
     }
 
-def load_all_reference_knowledge(uploaded_zips):
-    """Combines permanent XML files in GitHub 'reference_library/' with any uploaded Reference ZIPs."""
-    sources = []
-    all_sections = []
-    all_timed = []
-    all_untimed = []
-    all_jigs = {}
-    total_steps_count = 0
+def load_all_reference_knowledge(uploaded_zips, esop_type="Main Assembly E-SOP"):
+    """Loads permanent XML files in 'reference_library/' + uploaded Reference ZIPs, prioritizing Assembly vs Packing."""
+    desired_cat = "packing" if "Packing" in esop_type else "assy"
+    all_parsed = []
 
     lib_paths = sorted(glob.glob(os.path.join("reference_library", "*.xml")))
     for path in lib_paths:
         try:
             with open(path, "rb") as f:
-                parsed = parse_single_awm_xml_bytes(f.read(), f"Library/{os.path.basename(path)}")
-                sources.append(parsed["source"])
-                total_steps_count += parsed["total_steps"]
-                for s in parsed["sections"]:
-                    if s not in all_sections:
-                        all_sections.append(s)
-                all_timed.extend(parsed["timed_samples"])
-                all_untimed.extend(parsed["untimed_samples"])
-                all_jigs.update(parsed["jigs"])
+                all_parsed.append(parse_single_awm_xml_bytes(f.read(), f"Library/{os.path.basename(path)}"))
         except Exception:
             continue
 
@@ -287,22 +291,34 @@ def load_all_reference_knowledge(uploaded_zips):
                             target_xml = name
                             break
                     if target_xml:
-                        parsed = parse_single_awm_xml_bytes(zin.read(target_xml), f"Uploaded/{zf.name}")
-                        sources.append(parsed["source"])
-                        total_steps_count += parsed["total_steps"]
-                        for s in parsed["sections"]:
-                            if s not in all_sections:
-                                all_sections.append(s)
-                        all_timed.extend(parsed["timed_samples"])
-                        all_untimed.extend(parsed["untimed_samples"])
-                        all_jigs.update(parsed["jigs"])
+                        all_parsed.append(parse_single_awm_xml_bytes(zin.read(target_xml), f"Uploaded/{zf.name}"))
             except Exception:
                 continue
 
-    if not sources:
+    if not all_parsed:
         return None
 
-    # Sample evenly across all loaded sources so every model contributes patterns
+    matched = [p for p in all_parsed if p["category"] == desired_cat]
+    active_list = matched if matched else all_parsed
+    fallback_used = (len(matched) == 0)
+
+    sources = []
+    all_sections = []
+    all_timed = []
+    all_untimed = []
+    all_jigs = {}
+    total_steps_count = 0
+
+    for parsed in active_list:
+        sources.append(parsed["source"])
+        total_steps_count += parsed["total_steps"]
+        for s in parsed["sections"]:
+            if s not in all_sections:
+                all_sections.append(s)
+        all_timed.extend(parsed["timed_samples"])
+        all_untimed.extend(parsed["untimed_samples"])
+        all_jigs.update(parsed["jigs"])
+
     sampled_steps = []
     if all_timed:
         step_stride = max(1, len(all_timed) // 40)
@@ -313,7 +329,9 @@ def load_all_reference_knowledge(uploaded_zips):
 
     return {
         "sources": sources,
-        "lib_file_count": len(lib_paths),
+        "all_count": len(all_parsed),
+        "desired_cat": desired_cat,
+        "fallback_used": fallback_used,
         "total_steps": total_steps_count,
         "sections": all_sections[:35],
         "jigs": dict(list(all_jigs.items())[:30]),
@@ -354,9 +372,11 @@ with st.sidebar:
     st.subheader("Permanent Library Status")
     saved_xmls = sorted(glob.glob(os.path.join("reference_library", "*.xml")))
     if saved_xmls:
-        st.success(f"{len(saved_xmls)} permanent XML file(s) active in `reference_library/`:")
+        st.success(f"{len(saved_xmls)} permanent XML file(s) in `reference_library/`:")
         for p in saved_xmls:
-            st.caption(f"• {os.path.basename(p)}")
+            fname = os.path.basename(p)
+            tag = "[Packing]" if is_packing_source(fname) else "[Assy]"
+            st.caption(f"• {tag} {fname}")
     else:
         st.caption("No files in `reference_library/` yet. Add `.xml` files to your GitHub repo folder `reference_library/` to remember them permanently.")
 
@@ -376,7 +396,14 @@ with st.sidebar:
         st.session_state["reset_counter"] = rc + 1
         st.rerun()
 
-st.subheader("1. Upload XVL Model & Reference AWM Packages")
+st.subheader("1. Select E-SOP Type & Upload XVL / Reference Packages")
+esop_type = st.radio(
+    "Target E-SOP Package Type",
+    ["Main Assembly E-SOP", "Packing / Backbone E-SOP"],
+    horizontal=True,
+    key=f"esop_type_{rc}"
+)
+
 col1, col2 = st.columns(2)
 with col1:
     xvl_file = st.file_uploader(
@@ -394,18 +421,36 @@ with col2:
 
 auto_detected_model = ""
 if xvl_file is not None:
-    auto_detected_model = derive_model_code_from_filename(xvl_file.name)
-    if st.session_state.get(f"last_xvl_name_{rc}") != xvl_file.name:
-        st.session_state[f"last_xvl_name_{rc}"] = xvl_file.name
+    auto_detected_model = derive_model_code_from_filename(xvl_file.name, esop_type)
+    state_sig = f"{xvl_file.name}|{esop_type}"
+    if st.session_state.get(f"last_xvl_sig_{rc}") != state_sig:
+        st.session_state[f"last_xvl_sig_{rc}"] = state_sig
         st.session_state[f"model_code_{rc}"] = auto_detected_model
+        if "Packing" in esop_type:
+            st.session_state[f"doc_title_{rc}"] = "Packing & Backbone Work Manual"
+        else:
+            st.session_state[f"doc_title_{rc}"] = "Main Assembly Work Manual"
+elif st.session_state.get(f"last_esop_type_{rc}") != esop_type:
+    st.session_state[f"last_esop_type_{rc}"] = esop_type
+    if "Packing" in esop_type:
+        st.session_state[f"doc_title_{rc}"] = "Packing & Backbone Work Manual"
+    else:
+        st.session_state[f"doc_title_{rc}"] = "Main Assembly Work Manual"
 
-ref_knowledge = load_all_reference_knowledge(ref_zip_files)
+ref_knowledge = load_all_reference_knowledge(ref_zip_files, esop_type)
 if ref_knowledge and learn_ref_style:
-    st.info(
-        f"Factory Knowledge Base Active: Learning from **{len(ref_knowledge['sources'])} source(s)** "
-        f"({', '.join(ref_knowledge['sources'])}) — **{ref_knowledge['total_steps']} total steps**, "
-        f"**{len(ref_knowledge['sections'])} section patterns**, and **{len(ref_knowledge['jigs'])} jig codes**."
-    )
+    mode_label = "Packing / Backbone" if ref_knowledge["desired_cat"] == "packing" else "Main Assembly"
+    if ref_knowledge["fallback_used"]:
+        st.info(
+            f"Factory Knowledge Base Active (General fallback across {len(ref_knowledge['sources'])} source(s): "
+            f"{', '.join(ref_knowledge['sources'])} — tip: include `packing` in filename for Packing XMLs so they filter automatically)."
+        )
+    else:
+        st.info(
+            f"**{mode_label}** Knowledge Base Active: Learning from **{len(ref_knowledge['sources'])} matching source(s)** "
+            f"({', '.join(ref_knowledge['sources'])}) — **{ref_knowledge['total_steps']} total steps**, "
+            f"**{len(ref_knowledge['sections'])} section patterns**, and **{len(ref_knowledge['jigs'])} jig codes**."
+        )
 
 st.subheader("2. Document Header & Metadata")
 h1, h2, h3, h4 = st.columns(4)
@@ -422,14 +467,15 @@ with h3:
 with h4:
     rev_code = st.text_input("Revision", value="Rev 01", key=f"rev_code_{rc}")
 
-effective_model_code = model_code.strip() if model_code.strip() else (auto_detected_model if auto_detected_model else "MODEL-ASSY")
+default_fallback_code = "MODEL-PACKING" if "Packing" in esop_type else "MODEL-ASSY"
+effective_model_code = model_code.strip() if model_code.strip() else (auto_detected_model if auto_detected_model else default_fallback_code)
 
 st.subheader("3. Process Input (Excel/CSV Upload OR Text Notes)")
 tab_excel, tab_text = st.tabs(["Upload Excel / CSV Time-Study Sheet", "Type / Paste Process Notes"])
 
 with tab_excel:
     uploaded_sheet = st.file_uploader(
-        "Upload Assembly BOM / Time-Study (.xlsx, .xls, .csv)",
+        "Upload Assembly / Packing BOM & Time-Study (.xlsx, .xls, .csv)",
         type=["xlsx", "xls", "csv"],
         key=f"uploaded_sheet_{rc}"
     )
@@ -445,9 +491,9 @@ with tab_excel:
 
 with tab_text:
     raw_notes = st.text_area(
-        "Assembly Notes, Jigs, Torque Specs & Sequence (Optional if XVL, Reference Library/ZIP, or Excel is provided):",
+        "Process Notes, Jigs, Torque Specs & Sequence (Optional if XVL, Reference Library/ZIP, or Excel is provided):",
         height=160,
-        placeholder="Example: ***** PCB BREAKING ***** | S0001: Router Cut MAIN Ass'y (Part: DWX5372-, Qty: 1) | S0008: Put on Jig MK-2163 & Apply Dry Surf",
+        placeholder="Example (Assembly): ***** PCB BREAKING ***** | S0001: Router Cut MAIN Ass'y\nExample (Packing): ***** ACCESSORY & CARTON PACKING ***** | S0001: Put unit into Polybag & Cushion",
         key=f"raw_notes_{rc}"
     )
 
@@ -518,23 +564,23 @@ def render_step_card_jpeg(model_name, step_row, xvl_filename=""):
 
     draw.rectangle([20, 80, 780, 165], fill=(255, 255, 255), outline=(203, 213, 225), width=2)
     draw.text((35, 92), "WORK INSTRUCTION:", fill=(71, 85, 105), font=font)
-    wrapped_action = textwrap.fill(action if action else "Assembly Operation", width=85)
+    wrapped_action = textwrap.fill(action if action else "Standard Operation", width=85)
     draw.text((35, 114), wrapped_action, fill=(15, 23, 42), font=font)
 
     draw.rectangle([20, 180, 380, 515], fill=(241, 245, 249), outline=(148, 163, 184), width=2)
-    draw.text((35, 192), "2D ASSEMBLY SCHEMATIC VIEW", fill=(51, 65, 85), font=font)
+    draw.text((35, 192), "2D OPERATION SCHEMATIC VIEW", fill=(51, 65, 85), font=font)
 
     draw.rectangle([90, 370, 310, 425], fill=(203, 213, 225), outline=(71, 85, 105), width=2)
-    jig_display = jig_code if jig_code else (tool_name[:22] if tool_name else "WORK JIG / FIXTURE")
+    jig_display = jig_code if jig_code else (tool_name[:22] if tool_name else "WORK JIG / CARTON")
     draw.text((110, 392), jig_display, fill=(30, 41, 59), font=font)
 
     draw.rectangle([115, 285, 285, 340], fill=(219, 234, 254), outline=(37, 99, 235), width=2)
-    part_display = part_name[:22] if part_name else (dspno if dspno else "SUB-ASSEMBLY")
+    part_display = part_name[:22] if part_name else (dspno if dspno else "UNIT / SUB-ASSY")
     draw.text((130, 307), part_display, fill=(30, 58, 138), font=font)
 
     draw.line([(200, 230), (200, 280)], fill=(220, 38, 38), width=3)
     draw.polygon([(200, 282), (193, 270), (207, 270)], fill=(220, 38, 38))
-    draw.text((155, 215), "INSTALL / FASTEN", fill=(220, 38, 38), font=font)
+    draw.text((155, 215), "PLACE / INSTALL", fill=(220, 38, 38), font=font)
 
     if xvl_filename:
         draw.text((35, 488), f"3D CAD Ref: {xvl_filename[:38]}", fill=(100, 116, 139), font=font)
@@ -836,7 +882,7 @@ def call_gemini_with_fallback(client, primary_model, prompt_text, temp=0.2):
 
 btn_gen_col, btn_reset_col = st.columns([3, 1])
 with btn_gen_col:
-    generate_clicked = st.button("Generate Lattice AWM E-SOP Package", type="primary", use_container_width=True)
+    generate_clicked = st.button(f"Generate {esop_type} Package", type="primary", use_container_width=True)
 with btn_reset_col:
     if st.button("Reset All", use_container_width=True, key=f"bottom_reset_{rc}"):
         for k in list(st.session_state.keys()):
@@ -868,7 +914,7 @@ if generate_clicked:
                             style_hint = f"\nFollow the exact section style and terminology from our factory library:\n{json.dumps(ref_knowledge['sample_steps'][:15])}\n"
 
                         map_prompt = f"""
-                        You are a Manufacturing Engineer converting an assembly spreadsheet into Lattice3D AWM E-SOP format.
+                        You are a Manufacturing Engineer converting an assembly/packing spreadsheet into Lattice3D AWM E-SOP format ({esop_type}).
                         Map the spreadsheet rows below into a JSON array using these exact keys:
                         {json.dumps(AWM_COLUMNS)}
                         {style_hint}
@@ -892,7 +938,7 @@ if generate_clicked:
             elif not xvl_file and not raw_notes.strip():
                 st.warning("Please upload an XVL file, upload a spreadsheet, or enter process notes.")
             else:
-                with st.spinner("Analyzing XVL structure & Factory Reference Knowledge to generate AWM E-SOP steps..."):
+                with st.spinner(f"Analyzing XVL structure & Factory Reference Knowledge to generate {esop_type}..."):
                     xvl_info = extract_xvl_metadata(xvl_file)
                     client = genai.Client(api_key=api_key)
 
@@ -900,16 +946,31 @@ if generate_clicked:
                     if ref_knowledge and learn_ref_style:
                         ref_style_block = f"""
                         FACTORY REFERENCE KNOWLEDGE BASE (Learned from {len(ref_knowledge['sources'])} E-SOPs: {', '.join(ref_knowledge['sources'])}):
-                        Match the exact shop-floor action phrasing (e.g. "Take a part & put on Jig", "Fasten SCREW", "Paste Double Side Tape", "Router Cut ... Ass'y"), section header formatting ("***** SECTION NAME *****"), standard time precision (2 decimal places), jig code style (MK-xxxx / MP-xxxx), and torque format (e.g. "0.17 (0.14 ~ 0.20)") shown in these factory reference examples:
+                        Match the exact shop-floor action phrasing, section header formatting ("***** SECTION NAME *****"), standard time precision (2 decimal places), jig code style (MK-xxxx / MP-xxxx), and torque/packaging format shown in these factory reference examples:
                         Known Section Patterns: {json.dumps(ref_knowledge['sections'])}
                         Known Jig Codes & Names: {json.dumps(ref_knowledge['jigs'])}
                         Sample Steps across Reference Models: {json.dumps(ref_knowledge['sample_steps'])}
                         """
 
-                    prompt = f"""
-                    You are a Manufacturing & Industrial Engineer creating a Lattice3D AWM E-SOP for {effective_model_code}.
-                    Generate a comprehensive, realistic step-by-step assembly sequence matching Lattice3D workmanual XML fields.
+                    scope_rule = ""
+                    if "Packing" in esop_type:
+                        scope_rule = (
+                            "- SCOPE: Generate ONLY the Packing / Backbone E-SOP steps (polybag wrapping, foam/cushion placement, "
+                            "accessory kit insertion, manual/cable packing, master carton boxing, serial/barcode labeling, carton taping/sealing, and final weighing/palletizing). "
+                            "Do NOT include internal PCB soldering or internal sub-assembly screwing."
+                        )
+                    else:
+                        scope_rule = (
+                            "- SCOPE: Generate ONLY the Main Assembly E-SOP steps (PCB breaking/router cut, sub-assembly preparation, "
+                            "jig placement, screw fastening with torque specs, FFC/harness connection, and functional/visual inspection). "
+                            "Do NOT include final shipping carton packing."
+                        )
 
+                    prompt = f"""
+                    You are a Manufacturing & Industrial Engineer creating a Lattice3D AWM E-SOP ({esop_type}) for {effective_model_code}.
+                    Generate a comprehensive, realistic step-by-step sequence matching Lattice3D workmanual XML fields.
+
+                    Target E-SOP Type: {esop_type}
                     Model Code: {effective_model_code}
                     E-SOP Title: {doc_title}
                     Language: {language_mode}
@@ -922,21 +983,22 @@ if generate_clicked:
                     {json.dumps(AWM_COLUMNS)}
 
                     Rules:
-                    - Adapt the parts, sub-assemblies, and steps to fit {effective_model_code} and the XVL tokens while following the learned factory writing style.
+                    {scope_rule}
+                    - Adapt the parts, packaging materials, or sub-assemblies to fit {effective_model_code} and the XVL tokens while following the learned factory writing style.
                     - Include section header rows with empty "Step ID (dspno)", empty "Step Time (s)", and "***** SECTION NAME *****" in "Process / Action".
                     - Number real operator steps sequentially in "Step ID (dspno)" as S0001, S0002, S0003, etc.
                     - CRITICAL: Every single operator step (S0001, S0002, etc.) MUST include a realistic standard time in seconds with 2 decimal places (e.g., "3.46", "8.06", "12.50", "24.19") in "Step Time (s)". Do NOT leave "Step Time (s)" empty for any numbered step!
                     - Put Jig codes in "Jig Code (item 3)".
                     - Put Tool/Jig names in "Tool / Jig Name (item 4)".
                     - Put Secondary tools in "Secondary Tool (item 6)".
-                    - Put Torque specs in "Torque / Spec (item 7)".
+                    - Put Torque/Spec details in "Torque / Spec (item 7)".
                     - Put CTQ/Quality warnings in "CTQ / Note (item 8)".
                     """
 
                     response = call_gemini_with_fallback(client, gemini_model, prompt, temp=0.2)
                     gen_df = normalize_dataframe(pd.DataFrame(json.loads(response.text)), fill_missing_times=True)
                     st.session_state["awm_df"] = gen_df
-                    st.success(f"Generated AWM E-SOP steps for {effective_model_code}!")
+                    st.success(f"Generated {esop_type} steps for {effective_model_code}!")
     except Exception as e:
         st.error(f"Error generating E-SOP: {e}")
 
