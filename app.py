@@ -900,15 +900,27 @@ def build_awm_row_schema():
     )
 
 def call_gemini_with_fallback(client, primary_model, prompt_text, temp=0.2):
-    fallback_models = [primary_model, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview"]
-    tried = []
+    discovered = []
+    try:
+        for mdl in client.models.list():
+            m_name = getattr(mdl, "name", "").replace("models/", "")
+            methods = getattr(mdl, "supported_generation_methods", []) or []
+            if m_name and ("generateContent" in methods or not methods):
+                if "gemini" in m_name and "embedding" not in m_name and "vision" not in m_name:
+                    discovered.append(m_name)
+    except Exception:
+        pass
+
+    preferred = [primary_model, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-1.5-flash"]
+    fallback_models = []
+    for m in preferred + discovered:
+        if m and m not in fallback_models:
+            fallback_models.append(m)
+
     last_err = None
     row_schema = build_awm_row_schema()
 
     for m in fallback_models:
-        if m in tried:
-            continue
-        tried.append(m)
         for attempt in range(3):
             try:
                 resp = client.models.generate_content(
@@ -930,10 +942,7 @@ def call_gemini_with_fallback(client, primary_model, prompt_text, temp=0.2):
                     if attempt < 2:
                         time.sleep(2 * (attempt + 1))
                         continue
-                    break
-                if attempt == 0:
-                    continue
-                raise err
+                break
     raise last_err
 
 btn_gen_col, btn_reset_col = st.columns([3, 1])
