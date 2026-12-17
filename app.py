@@ -117,8 +117,24 @@ def enforce_step_times(df):
                 df.at[idx, "Step Time (s)"] = estimate_default_step_time(action, row.get("Part Qty", ""))
     return df
 
+def normalize_image_filenames(df):
+    """Ensures image filenames strictly follow Lattice3D S0001.jpg / picture.jpg convention (never .png or model-prefixed)."""
+    for idx, row in df.iterrows():
+        dspno = str(row["Step ID (dspno)"]).strip()
+        action = str(row["Process / Action"]).strip()
+        is_section = (dspno == "" or dspno.lower() == "none" or action.startswith("*****"))
+        img_raw = str(row["Image Files"]).strip()
+        if is_section:
+            if img_raw.lower() in ["", "none", "nan", "-"]:
+                df.at[idx, "Image Files"] = "picture.jpg" if idx == 0 else ""
+        else:
+            clean_dsp = dspno if dspno else f"S{idx+1:04d}"
+            df.at[idx, "Step ID (dspno)"] = clean_dsp
+            if not img_raw or img_raw.lower() in ["none", "nan", "-"] or img_raw.lower().endswith(".png"):
+                df.at[idx, "Image Files"] = f"{clean_dsp}.jpg"
+    return df
+
 def safe_parse_json_array(raw_text):
-    """Robustly extracts and repairs a JSON array from LLM responses (handles trailing commas, markdown fences, unescaped quotes)."""
     text = (raw_text or "").strip()
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text)
@@ -129,7 +145,6 @@ def safe_parse_json_array(raw_text):
     if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
         text = text[start_idx:end_idx + 1]
 
-    # Remove trailing commas before } or ]
     text = re.sub(r",\s*([\]}])", r"\1", text)
 
     try:
@@ -140,7 +155,6 @@ def safe_parse_json_array(raw_text):
                     return v
         return data
     except Exception:
-        # Fallback: extract individual JSON objects line-by-line or block-by-block
         objs = []
         for match in re.finditer(r"\{[^{}]*\}", text, re.DOTALL):
             chunk = re.sub(r",\s*\}", "}", match.group(0))
@@ -182,52 +196,7 @@ def create_blank_excel_template():
             "Secondary Tool (item 6)": "",
             "Torque / Spec (item 7)": "",
             "CTQ / Note (item 8)": "Check PCB edge for burrs",
-            "Image Files": ""
-        },
-        {
-            "Seq No": 3,
-            "Step ID (dspno)": "",
-            "Process / Action": "***** JOG ASS'Y - BRAKE ASS'Y PREPARATION *****",
-            "Step Time (s)": "",
-            "Part No": "",
-            "Part Name": "",
-            "Part Qty": "",
-            "Jig Code (item 3)": "",
-            "Tool / Jig Name (item 4)": "",
-            "Secondary Tool (item 6)": "",
-            "Torque / Spec (item 7)": "",
-            "CTQ / Note (item 8)": "",
-            "Image Files": ""
-        },
-        {
-            "Seq No": 4,
-            "Step ID (dspno)": "S0008",
-            "Process / Action": "Take a part & put on Jig & Apply Dry Surf",
-            "Step Time (s)": "3.46",
-            "Part No": "DNK7375-",
-            "Part Name": "RING",
-            "Part Qty": "2",
-            "Jig Code (item 3)": "MK-2163",
-            "Tool / Jig Name (item 4)": "BRAKE ASS'Y SCREW SUPPORT JIG",
-            "Secondary Tool (item 6)": "",
-            "Torque / Spec (item 7)": "",
-            "CTQ / Note (item 8)": "Apply Dry Surf evenly",
-            "Image Files": "S0008.jpg"
-        },
-        {
-            "Seq No": 5,
-            "Step ID (dspno)": "S0014",
-            "Process / Action": "Fasten SCREW",
-            "Step Time (s)": "24.19",
-            "Part No": "DBA1461-",
-            "Part Name": "SCREW",
-            "Part Qty": "6",
-            "Jig Code (item 3)": "",
-            "Tool / Jig Name (item 4)": "+ M2 Screw Driver Bit",
-            "Secondary Tool (item 6)": "",
-            "Torque / Spec (item 7)": "0.17 (0.14 ~ 0.20)",
-            "CTQ / Note (item 8)": "Verify torque setting before fastening",
-            "Image Files": "S0014.jpg"
+            "Image Files": "S0001.jpg"
         }
     ]
     df_tmpl = pd.DataFrame(sample_rows)[AWM_COLUMNS]
@@ -355,10 +324,10 @@ def load_all_reference_knowledge(uploaded_zips, esop_type="Main Assembly E-SOP")
 
     sampled_steps = []
     if all_timed:
-        step_stride = max(1, len(all_timed) // 35)
-        sampled_steps.extend(all_timed[::step_stride][:35])
-    if len(sampled_steps) < 35 and all_untimed:
-        needed = 35 - len(sampled_steps)
+        step_stride = max(1, len(all_timed) // 45)
+        sampled_steps.extend(all_timed[::step_stride][:45])
+    if len(sampled_steps) < 45 and all_untimed:
+        needed = 45 - len(sampled_steps)
         sampled_steps.extend(all_untimed[:needed])
 
     return {
@@ -367,10 +336,19 @@ def load_all_reference_knowledge(uploaded_zips, esop_type="Main Assembly E-SOP")
         "desired_cat": desired_cat,
         "fallback_used": fallback_used,
         "total_steps": total_steps_count,
-        "sections": all_sections[:30],
-        "jigs": dict(list(all_jigs.items())[:25]),
+        "sections": all_sections[:40],
+        "jigs": dict(list(all_jigs.items())[:30]),
         "sample_steps": sampled_steps
     }
+
+def find_permanent_player_template_zip():
+    """Checks for a permanent Lattice3D Web Player shell ZIP in 'player_template/' or root."""
+    candidates = sorted(glob.glob(os.path.join("player_template", "*.zip")))
+    if candidates:
+        return candidates[0]
+    if os.path.exists("player_template.zip"):
+        return "player_template.zip"
+    return None
 
 with st.sidebar:
     st.header("Configuration")
@@ -386,6 +364,16 @@ with st.sidebar:
         index=0,
         key=f"gemini_model_{rc}"
     )
+    target_step_depth = st.selectbox(
+        "E-SOP Step Granularity",
+        [
+            "Full Factory Detail (45 - 80+ micro-steps across all sub-assemblies)",
+            "Standard Line Detail (25 - 45 steps)",
+            "Compact Overview (12 - 20 steps)"
+        ],
+        index=0,
+        key=f"target_step_depth_{rc}"
+    )
     language_mode = st.selectbox(
         "Instruction Language",
         ["English", "Bilingual (English + Bahasa Melayu)", "Bilingual (English + Japanese)"],
@@ -398,12 +386,18 @@ with st.sidebar:
         key=f"learn_ref_style_{rc}"
     )
     auto_generate_cards = st.checkbox(
-        "Auto-generate 2D Step Cards (.jpg) when no photos are uploaded",
+        "Auto-generate 2D Step Cards (S0001.jpg, etc.) when no photos are uploaded",
         value=True,
         key=f"auto_generate_cards_{rc}"
     )
     st.divider()
     st.subheader("Permanent Library Status")
+    perm_player = find_permanent_player_template_zip()
+    if perm_player:
+        st.success(f"Lattice3D Player Shell Active: `{perm_player}`")
+    else:
+        st.caption("No permanent `player_template.zip` in GitHub yet (upload a Reference ZIP in Section 1 to clone the Lattice3D Web Player shell).")
+
     saved_xmls = sorted(glob.glob(os.path.join("reference_library", "*.xml")))
     if saved_xmls:
         st.success(f"{len(saved_xmls)} permanent XML file(s) in `reference_library/`:")
@@ -412,7 +406,7 @@ with st.sidebar:
             tag = "[Packing]" if is_packing_source(fname) else "[Assy]"
             st.caption(f"• {tag} {fname}")
     else:
-        st.caption("No files in `reference_library/` yet. Add `.xml` files to your GitHub repo folder `reference_library/` to remember them permanently.")
+        st.caption("No files in `reference_library/` yet.")
 
     st.divider()
     st.subheader("Spreadsheet Template")
@@ -447,7 +441,7 @@ with col1:
     )
 with col2:
     ref_zip_files = st.file_uploader(
-        "Upload Reference AWM E-SOP ZIP(s) (Optional - supports multiple .zip files; 1st ZIP also provides Web Player shell)",
+        "Upload Reference AWM E-SOP ZIP(s) (Provides the exact Lattice3D Web Player shell: AWM_TOP.html, js/, CSS/, ini/, menu/, license/)",
         type=["zip"],
         accept_multiple_files=True,
         key=f"ref_zip_files_{rc}"
@@ -474,17 +468,11 @@ elif st.session_state.get(f"last_esop_type_{rc}") != esop_type:
 ref_knowledge = load_all_reference_knowledge(ref_zip_files, esop_type)
 if ref_knowledge and learn_ref_style:
     mode_label = "Packing / Backbone" if ref_knowledge["desired_cat"] == "packing" else "Main Assembly"
-    if ref_knowledge["fallback_used"]:
-        st.info(
-            f"Factory Knowledge Base Active (General fallback across {len(ref_knowledge['sources'])} source(s): "
-            f"{', '.join(ref_knowledge['sources'])})."
-        )
-    else:
-        st.info(
-            f"**{mode_label}** Knowledge Base Active: Learning from **{len(ref_knowledge['sources'])} matching source(s)** "
-            f"({', '.join(ref_knowledge['sources'])}) — **{ref_knowledge['total_steps']} total steps**, "
-            f"**{len(ref_knowledge['sections'])} section patterns**, and **{len(ref_knowledge['jigs'])} jig codes**."
-        )
+    st.info(
+        f"**{mode_label}** Knowledge Base Active: Learning from **{len(ref_knowledge['sources'])} source(s)** "
+        f"({', '.join(ref_knowledge['sources'])}) — **{ref_knowledge['total_steps']} total steps**, "
+        f"**{len(ref_knowledge['sections'])} section patterns**, and **{len(ref_knowledge['jigs'])} jig codes**."
+    )
 
 st.subheader("2. Document Header & Metadata")
 h1, h2, h3, h4 = st.columns(4)
@@ -551,7 +539,7 @@ def extract_xvl_metadata(uploaded_xvl):
         if s not in seen and not s.isdigit():
             seen.add(s)
             unique_tokens.append(s)
-        if len(unique_tokens) >= 80:
+        if len(unique_tokens) >= 120:
             break
     return {
         "filename": uploaded_xvl.name,
@@ -568,6 +556,7 @@ def normalize_dataframe(df, fill_missing_times=True):
         df[col] = df[col].fillna("").astype(str)
     if fill_missing_times:
         df = enforce_step_times(df)
+    df = normalize_image_filenames(df)
     return df
 
 def render_step_card_jpeg(model_name, step_row, xvl_filename=""):
@@ -972,9 +961,9 @@ if generate_clicked:
                         {style_hint}
                         Rules:
                         - Preserve section divider rows as "***** SECTION NAME *****" with empty "Step ID (dspno)" and empty "Step Time (s)".
-                        - EVERY non-section step row MUST have a numeric standard time in seconds (2 decimal places, e.g., "3.46", "12.50", "24.19") in "Step Time (s)". Never leave "Step Time (s)" blank on operator steps.
+                        - EVERY non-section step row MUST have a numeric standard time in seconds (2 decimal places, e.g., "3.46", "12.50", "24.19") in "Step Time (s)".
+                        - Image Files MUST use exact .jpg format matching Step ID (e.g., "S0001.jpg", "S0002.jpg").
                         - Assign sequential "Seq No" starting from 1.
-                        - Format step IDs as S0001, S0002, etc. if missing.
                         - Output Language: {language_mode}.
 
                         Spreadsheet CSV Data:
@@ -998,13 +987,22 @@ if generate_clicked:
                     if ref_knowledge and learn_ref_style:
                         ref_style_block = f"""
                         FACTORY REFERENCE KNOWLEDGE BASE (Learned from {len(ref_knowledge['sources'])} E-SOPs: {', '.join(ref_knowledge['sources'])}):
-                        Match the exact shop-floor action phrasing, section header formatting ("***** SECTION NAME *****"), standard time precision (2 decimal places), jig code style (MK-xxxx / MP-xxxx), and torque/packaging format shown in these factory reference examples:
+                        Match the exact shop-floor micro-step granularity, action phrasing, section header formatting ("***** SECTION NAME *****"), standard time precision (2 decimal places), jig code style (MK-xxxx / MP-xxxx), and torque/packaging format shown in these factory reference examples:
                         Known Section Patterns: {json.dumps(ref_knowledge['sections'], ensure_ascii=False)}
                         Known Jig Codes & Names: {json.dumps(ref_knowledge['jigs'], ensure_ascii=False)}
-                        Sample Steps across Reference Models: {json.dumps(ref_knowledge['sample_steps'][:25], ensure_ascii=False)}
+                        Sample Steps across Reference Models: {json.dumps(ref_knowledge['sample_steps'][:35], ensure_ascii=False)}
                         """
 
-                    scope_rule = ""
+                    if "Full Factory Detail" in target_step_depth:
+                        depth_instruction = (
+                            "- GRANULARITY: Generate a full, exhaustive factory-level breakdown of 45 to 75 micro-steps across 6 to 10 logical sub-assembly sections "
+                            "(break every sub-assembly down into individual operator motions: Take a part & put on Jig, Apply Dry Surf/Grease, Paste Double Side Tape, Attach Sub-part, Fasten SCREW with torque, Bend FFC, Move Ass'y to Press Jig & Press, Visual Check, etc.). Do NOT summarize into 10-15 high-level steps!"
+                        )
+                    elif "Standard Line Detail" in target_step_depth:
+                        depth_instruction = "- GRANULARITY: Generate 25 to 45 detailed operator steps grouped under 4 to 7 section headers."
+                    else:
+                        depth_instruction = "- GRANULARITY: Generate 12 to 20 operator steps grouped under 3 to 4 section headers."
+
                     if "Packing" in esop_type:
                         scope_rule = (
                             "- SCOPE: Generate ONLY the Packing / Backbone E-SOP steps (polybag wrapping, foam/cushion placement, "
@@ -1036,11 +1034,13 @@ if generate_clicked:
 
                     Rules:
                     {scope_rule}
+                    {depth_instruction}
                     - Adapt the parts, packaging materials, or sub-assemblies to fit {effective_model_code} and the XVL tokens while following the learned factory writing style.
                     - Do NOT use unescaped double quotes inside text strings (write Ass'y or inch instead of ").
                     - Include section header rows with empty "Step ID (dspno)", empty "Step Time (s)", and "***** SECTION NAME *****" in "Process / Action".
                     - Number real operator steps sequentially in "Step ID (dspno)" as S0001, S0002, S0003, etc.
-                    - CRITICAL: Every single operator step (S0001, S0002, etc.) MUST include a realistic standard time in seconds with 2 decimal places (e.g., "3.46", "8.06", "12.50", "24.19") in "Step Time (s)". Do NOT leave "Step Time (s)" empty for any numbered step!
+                    - Image Files column MUST strictly use exact .jpg filenames matching Step ID: "S0001.jpg", "S0002.jpg", etc. (never .png and never prefixed with model name).
+                    - CRITICAL: Every single operator step (S0001, S0002, etc.) MUST include a realistic standard time in seconds with 2 decimal places (e.g., "3.46", "8.06", "12.50", "24.19") in "Step Time (s)".
                     - Put Jig codes in "Jig Code (item 3)".
                     - Put Tool/Jig names in "Tool / Jig Name (item 4)".
                     - Put Secondary tools in "Secondary Tool (item 6)".
@@ -1051,7 +1051,7 @@ if generate_clicked:
                     parsed_rows = call_gemini_with_fallback(client, gemini_model, prompt, temp=0.2)
                     gen_df = normalize_dataframe(pd.DataFrame(parsed_rows), fill_missing_times=True)
                     st.session_state["awm_df"] = gen_df
-                    st.success(f"Generated {esop_type} steps for {effective_model_code}!")
+                    st.success(f"Generated {len(gen_df)} rows ({esop_type}) for {effective_model_code}!")
     except Exception as e:
         st.error(f"Error generating E-SOP: {e}")
 
@@ -1092,16 +1092,26 @@ if "awm_df" in st.session_state:
     awm_parts_bytes = build_exact_awm_partslist_xml()
 
     zip_buffer = io.BytesIO()
+    player_source_bytes = None
+    if ref_zip_files and len(ref_zip_files) > 0:
+        ref_zip_files[0].seek(0)
+        player_source_bytes = ref_zip_files[0].read()
+    else:
+        perm_path = find_permanent_player_template_zip()
+        if perm_path:
+            with open(perm_path, "rb") as pf:
+                player_source_bytes = pf.read()
+
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zout:
-        if ref_zip_files and len(ref_zip_files) > 0:
-            primary_zip = ref_zip_files[0]
-            primary_zip.seek(0)
-            with zipfile.ZipFile(primary_zip, "r") as zin:
+        if player_source_bytes is not None:
+            with zipfile.ZipFile(io.BytesIO(player_source_bytes), "r") as zin:
                 for item in zin.infolist():
                     fname = item.filename
                     if fname in ["template/data/awm_data.xml", "template/data/awm_partslist.xml"]:
                         continue
                     if fname.startswith("template/data/awm_image/"):
+                        continue
+                    if fname.lower().endswith((".xv2", ".xv3", ".xvl")) and xvl_file is not None:
                         continue
                     zout.writestr(item, zin.read(fname))
         else:
