@@ -370,7 +370,7 @@ with st.sidebar:
     api_key = st.text_input("Gemini API Key", value=secret_key, type="password")
     gemini_model = st.selectbox(
         "Gemini Model",
-        ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash"],
+        ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview"],
         index=0,
         key=f"gemini_model_{rc}"
     )
@@ -900,7 +900,7 @@ def build_awm_row_schema():
     )
 
 def call_gemini_with_fallback(client, primary_model, prompt_text, temp=0.2):
-    fallback_models = [primary_model, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash"]
+    fallback_models = [primary_model, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview"]
     tried = []
     last_err = None
     row_schema = build_awm_row_schema()
