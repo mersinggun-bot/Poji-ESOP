@@ -49,6 +49,20 @@ AWM_COLUMNS = [
     "Image Files"
 ]
 
+def derive_model_code_from_filename(filename):
+    if not filename:
+        return ""
+    stem = os.path.splitext(filename)[0]
+    parts = [p for p in re.split(r"[_\-\s]+", stem) if p]
+    if not parts:
+        return stem
+    prefix = parts[0].upper()
+    if len(parts) >= 2 and parts[1].upper() in ["ASSY", "MAIN", "SUB", "PCB", "JOG", "MIXER"]:
+        return f"{prefix}-{parts[1].upper()}"
+    if any(p.upper() == "ASSY" for p in parts):
+        return f"{prefix}-ASSY"
+    return prefix
+
 def create_blank_excel_template():
     sample_rows = [
         {
@@ -134,7 +148,6 @@ def create_blank_excel_template():
     return buf.getvalue()
 
 def parse_reference_zip_style(uploaded_zip):
-    """Extracts section headers, sample steps, tooling, and phrasing patterns from awm_data.xml inside a Reference AWM ZIP."""
     if not uploaded_zip:
         return None
     try:
@@ -264,6 +277,13 @@ with col2:
         key=f"ref_zip_file_{rc}"
     )
 
+auto_detected_model = ""
+if xvl_file is not None:
+    auto_detected_model = derive_model_code_from_filename(xvl_file.name)
+    if st.session_state.get(f"last_xvl_name_{rc}") != xvl_file.name:
+        st.session_state[f"last_xvl_name_{rc}"] = xvl_file.name
+        st.session_state[f"model_code_{rc}"] = auto_detected_model
+
 ref_style_data = None
 if ref_zip_file is not None:
     ref_style_data = parse_reference_zip_style(ref_zip_file)
@@ -276,13 +296,19 @@ if ref_zip_file is not None:
 st.subheader("2. Document Header & Metadata")
 h1, h2, h3, h4 = st.columns(4)
 with h1:
-    model_code = st.text_input("Model / Assembly Code", value="EP145-ASSY", key=f"model_code_{rc}")
+    model_code = st.text_input(
+        "Model / Assembly Code (Auto-fills from XVL)",
+        placeholder="Auto-detected on XVL upload...",
+        key=f"model_code_{rc}"
+    )
 with h2:
     doc_title = st.text_input("E-SOP Title", value="Main Assembly Work Manual", key=f"doc_title_{rc}")
 with h3:
     author_name = st.text_input("Prepared By", value="Manufacturing Eng.", key=f"author_name_{rc}")
 with h4:
     rev_code = st.text_input("Revision", value="Rev 01", key=f"rev_code_{rc}")
+
+effective_model_code = model_code.strip() if model_code.strip() else (auto_detected_model if auto_detected_model else "MODEL-ASSY")
 
 st.subheader("3. Process Input (Excel/CSV Upload OR Text Notes)")
 tab_excel, tab_text = st.tabs(["Upload Excel / CSV Time-Study Sheet", "Type / Paste Process Notes"])
@@ -763,10 +789,10 @@ if generate_clicked:
                         """
 
                     prompt = f"""
-                    You are a Manufacturing & Industrial Engineer creating a Lattice3D AWM E-SOP for {model_code}.
+                    You are a Manufacturing & Industrial Engineer creating a Lattice3D AWM E-SOP for {effective_model_code}.
                     Generate a comprehensive, realistic step-by-step assembly sequence matching Lattice3D workmanual XML fields.
 
-                    Model Code: {model_code}
+                    Model Code: {effective_model_code}
                     E-SOP Title: {doc_title}
                     Language: {language_mode}
                     XVL File Info: {json.dumps(xvl_info)}
@@ -778,7 +804,7 @@ if generate_clicked:
                     {json.dumps(AWM_COLUMNS)}
 
                     Rules:
-                    - Adapt the parts, sub-assemblies, and steps to fit {model_code} and the XVL tokens while following the learned factory writing style.
+                    - Adapt the parts, sub-assemblies, and steps to fit {effective_model_code} and the XVL tokens while following the learned factory writing style.
                     - Include section header rows with empty "Step ID (dspno)" and "***** SECTION NAME *****" in "Process / Action".
                     - Number real operator steps sequentially in "Step ID (dspno)" as S0001, S0002, S0003, etc.
                     - Put standard time in seconds (e.g. "3.46", "12.50") in "Step Time (s)".
@@ -792,7 +818,7 @@ if generate_clicked:
                     response = call_gemini_with_fallback(client, gemini_model, prompt, temp=0.2)
                     gen_df = normalize_dataframe(pd.DataFrame(json.loads(response.text)))
                     st.session_state["awm_df"] = gen_df
-                    st.success("Generated AWM E-SOP steps using your Reference ZIP style!")
+                    st.success(f"Generated AWM E-SOP steps for {effective_model_code}!")
     except Exception as e:
         st.error(f"Error generating E-SOP: {e}")
 
@@ -823,13 +849,13 @@ if "awm_df" in st.session_state:
         if auto_generate_cards:
             for fname in existing_imgs:
                 if fname not in uploaded_img_names and fname not in generated_card_files:
-                    generated_card_files[fname] = render_step_card_jpeg(model_code, row.to_dict(), xvl_fname)
+                    generated_card_files[fname] = render_step_card_jpeg(effective_model_code, row.to_dict(), xvl_fname)
 
     if auto_generate_cards and "picture.jpg" not in uploaded_img_names and "picture.jpg" not in generated_card_files and len(edited_df) > 0:
         first_row = edited_df.iloc[0].to_dict()
-        generated_card_files["picture.jpg"] = render_step_card_jpeg(model_code, first_row, xvl_fname)
+        generated_card_files["picture.jpg"] = render_step_card_jpeg(effective_model_code, first_row, xvl_fname)
 
-    awm_data_bytes = build_exact_awm_data_xml(model_code, doc_title, edited_df)
+    awm_data_bytes = build_exact_awm_data_xml(effective_model_code, doc_title, edited_df)
     awm_parts_bytes = build_exact_awm_partslist_xml()
 
     zip_buffer = io.BytesIO()
@@ -846,7 +872,7 @@ if "awm_df" in st.session_state:
                     zout.writestr(item, zin.read(fname))
         else:
             viewer_bytes = build_standalone_viewer_html(
-                model_code, doc_title, author_name, rev_code, xvl_fname, edited_df
+                effective_model_code, doc_title, author_name, rev_code, xvl_fname, edited_df
             )
             zout.writestr("AWM_TOP.html", viewer_bytes)
             zout.writestr("template/AWM_STEP.html", viewer_bytes)
@@ -869,9 +895,9 @@ if "awm_df" in st.session_state:
     col_d1, col_d2, col_d3 = st.columns(3)
     with col_d1:
         st.download_button(
-            label="Download Complete AWM E-SOP (.zip)",
+            label=f"Download Complete AWM E-SOP ({effective_model_code}_esop.zip)",
             data=zip_buffer.getvalue(),
-            file_name=f"{model_code}_esop.zip",
+            file_name=f"{effective_model_code}_esop.zip",
             mime="application/zip",
             type="primary"
         )
