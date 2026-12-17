@@ -5,6 +5,7 @@ import os
 import re
 import glob
 import json
+import time
 import html
 import textwrap
 import pandas as pd
@@ -118,7 +119,6 @@ def enforce_step_times(df):
     return df
 
 def normalize_image_filenames(df):
-    """Ensures image filenames strictly follow Lattice3D S0001.jpg / picture.jpg convention (never .png or model-prefixed)."""
     for idx, row in df.iterrows():
         dspno = str(row["Step ID (dspno)"]).strip()
         action = str(row["Process / Action"]).strip()
@@ -342,13 +342,23 @@ def load_all_reference_knowledge(uploaded_zips, esop_type="Main Assembly E-SOP")
     }
 
 def find_permanent_player_template_zip():
-    """Checks for a permanent Lattice3D Web Player shell ZIP in 'player_template/' or root."""
     candidates = sorted(glob.glob(os.path.join("player_template", "*.zip")))
     if candidates:
         return candidates[0]
     if os.path.exists("player_template.zip"):
         return "player_template.zip"
     return None
+
+def detect_zip_root_prefix(namelist):
+    for name in namelist:
+        norm = name.replace("\\", "/")
+        if norm.endswith("AWM_TOP.html"):
+            idx = norm.find("AWM_TOP.html")
+            return norm[:idx]
+        if "/template/" in norm:
+            idx = norm.find("template/")
+            return norm[:idx]
+    return ""
 
 with st.sidebar:
     st.header("Configuration")
@@ -360,7 +370,7 @@ with st.sidebar:
     api_key = st.text_input("Gemini API Key", value=secret_key, type="password")
     gemini_model = st.selectbox(
         "Gemini Model",
-        ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview"],
+        ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash"],
         index=0,
         key=f"gemini_model_{rc}"
     )
@@ -396,7 +406,7 @@ with st.sidebar:
     if perm_player:
         st.success(f"Lattice3D Player Shell Active: `{perm_player}`")
     else:
-        st.caption("No permanent `player_template.zip` in GitHub yet (upload a Reference ZIP in Section 1 to clone the Lattice3D Web Player shell).")
+        st.caption("No permanent `player_template.zip` in GitHub yet.")
 
     saved_xmls = sorted(glob.glob(os.path.join("reference_library", "*.xml")))
     if saved_xmls:
@@ -441,7 +451,7 @@ with col1:
     )
 with col2:
     ref_zip_files = st.file_uploader(
-        "Upload Reference AWM E-SOP ZIP(s) (Provides the exact Lattice3D Web Player shell: AWM_TOP.html, js/, CSS/, ini/, menu/, license/)",
+        "Upload Reference AWM E-SOP ZIP(s) (Optional if player_template.zip is saved in GitHub)",
         type=["zip"],
         accept_multiple_files=True,
         key=f"ref_zip_files_{rc}"
@@ -890,7 +900,7 @@ def build_awm_row_schema():
     )
 
 def call_gemini_with_fallback(client, primary_model, prompt_text, temp=0.2):
-    fallback_models = [primary_model, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview"]
+    fallback_models = [primary_model, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash"]
     tried = []
     last_err = None
     row_schema = build_awm_row_schema()
@@ -899,7 +909,7 @@ def call_gemini_with_fallback(client, primary_model, prompt_text, temp=0.2):
         if m in tried:
             continue
         tried.append(m)
-        for attempt in range(2):
+        for attempt in range(3):
             try:
                 resp = client.models.generate_content(
                     model=m,
@@ -915,6 +925,11 @@ def call_gemini_with_fallback(client, primary_model, prompt_text, temp=0.2):
                 last_err = err
                 err_str = str(err)
                 if "404" in err_str or "NOT_FOUND" in err_str:
+                    break
+                if "503" in err_str or "UNAVAILABLE" in err_str or "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
+                    if attempt < 2:
+                        time.sleep(2 * (attempt + 1))
+                        continue
                     break
                 if attempt == 0:
                     continue
@@ -1105,15 +1120,23 @@ if "awm_df" in st.session_state:
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zout:
         if player_source_bytes is not None:
             with zipfile.ZipFile(io.BytesIO(player_source_bytes), "r") as zin:
+                root_prefix = detect_zip_root_prefix(zin.namelist())
                 for item in zin.infolist():
-                    fname = item.filename
-                    if fname in ["template/data/awm_data.xml", "template/data/awm_partslist.xml"]:
+                    raw_name = item.filename.replace("\\", "/")
+                    if root_prefix and raw_name.startswith(root_prefix):
+                        clean_name = raw_name[len(root_prefix):]
+                    else:
+                        clean_name = raw_name
+
+                    if not clean_name or clean_name.endswith("/"):
                         continue
-                    if fname.startswith("template/data/awm_image/"):
+                    if clean_name in ["template/data/awm_data.xml", "template/data/awm_partslist.xml"]:
                         continue
-                    if fname.lower().endswith((".xv2", ".xv3", ".xvl")) and xvl_file is not None:
+                    if clean_name.startswith("template/data/awm_image/"):
                         continue
-                    zout.writestr(item, zin.read(fname))
+                    if clean_name.lower().endswith((".xv2", ".xv3", ".xvl")) and xvl_file is not None:
+                        continue
+                    zout.writestr(clean_name, zin.read(item.filename))
         else:
             viewer_bytes = build_standalone_viewer_html(
                 effective_model_code, doc_title, author_name, rev_code, xvl_fname, edited_df
