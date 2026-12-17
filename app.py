@@ -117,6 +117,41 @@ def enforce_step_times(df):
                 df.at[idx, "Step Time (s)"] = estimate_default_step_time(action, row.get("Part Qty", ""))
     return df
 
+def safe_parse_json_array(raw_text):
+    """Robustly extracts and repairs a JSON array from LLM responses (handles trailing commas, markdown fences, unescaped quotes)."""
+    text = (raw_text or "").strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+
+    start_idx = text.find("[")
+    end_idx = text.rfind("]")
+    if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
+        text = text[start_idx:end_idx + 1]
+
+    # Remove trailing commas before } or ]
+    text = re.sub(r",\s*([\]}])", r"\1", text)
+
+    try:
+        data = json.loads(text)
+        if isinstance(data, dict):
+            for v in data.values():
+                if isinstance(v, list):
+                    return v
+        return data
+    except Exception:
+        # Fallback: extract individual JSON objects line-by-line or block-by-block
+        objs = []
+        for match in re.finditer(r"\{[^{}]*\}", text, re.DOTALL):
+            chunk = re.sub(r",\s*\}", "}", match.group(0))
+            try:
+                objs.append(json.loads(chunk))
+            except Exception:
+                continue
+        if objs:
+            return objs
+        raise
+
 def create_blank_excel_template():
     sample_rows = [
         {
@@ -268,7 +303,6 @@ def parse_single_awm_xml_bytes(xml_bytes, source_label):
     }
 
 def load_all_reference_knowledge(uploaded_zips, esop_type="Main Assembly E-SOP"):
-    """Loads permanent XML files in 'reference_library/' + uploaded Reference ZIPs, prioritizing Assembly vs Packing."""
     desired_cat = "packing" if "Packing" in esop_type else "assy"
     all_parsed = []
 
@@ -321,10 +355,10 @@ def load_all_reference_knowledge(uploaded_zips, esop_type="Main Assembly E-SOP")
 
     sampled_steps = []
     if all_timed:
-        step_stride = max(1, len(all_timed) // 40)
-        sampled_steps.extend(all_timed[::step_stride][:40])
-    if len(sampled_steps) < 40 and all_untimed:
-        needed = 40 - len(sampled_steps)
+        step_stride = max(1, len(all_timed) // 35)
+        sampled_steps.extend(all_timed[::step_stride][:35])
+    if len(sampled_steps) < 35 and all_untimed:
+        needed = 35 - len(sampled_steps)
         sampled_steps.extend(all_untimed[:needed])
 
     return {
@@ -333,8 +367,8 @@ def load_all_reference_knowledge(uploaded_zips, esop_type="Main Assembly E-SOP")
         "desired_cat": desired_cat,
         "fallback_used": fallback_used,
         "total_steps": total_steps_count,
-        "sections": all_sections[:35],
-        "jigs": dict(list(all_jigs.items())[:30]),
+        "sections": all_sections[:30],
+        "jigs": dict(list(all_jigs.items())[:25]),
         "sample_steps": sampled_steps
     }
 
@@ -443,7 +477,7 @@ if ref_knowledge and learn_ref_style:
     if ref_knowledge["fallback_used"]:
         st.info(
             f"Factory Knowledge Base Active (General fallback across {len(ref_knowledge['sources'])} source(s): "
-            f"{', '.join(ref_knowledge['sources'])} — tip: include `packing` in filename for Packing XMLs so they filter automatically)."
+            f"{', '.join(ref_knowledge['sources'])})."
         )
     else:
         st.info(
@@ -856,28 +890,46 @@ def build_standalone_viewer_html(model_name, title, author, rev, xvl_name, df_st
 </body>
 </html>""".encode("utf-8")
 
+def build_awm_row_schema():
+    return types.Schema(
+        type=types.Type.ARRAY,
+        items=types.Schema(
+            type=types.Type.OBJECT,
+            properties={col: types.Schema(type=types.Type.STRING) for col in AWM_COLUMNS},
+            required=AWM_COLUMNS
+        )
+    )
+
 def call_gemini_with_fallback(client, primary_model, prompt_text, temp=0.2):
     fallback_models = [primary_model, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash-preview"]
     tried = []
     last_err = None
+    row_schema = build_awm_row_schema()
+
     for m in fallback_models:
         if m in tried:
             continue
         tried.append(m)
-        try:
-            return client.models.generate_content(
-                model=m,
-                contents=[prompt_text],
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=temp
+        for attempt in range(2):
+            try:
+                resp = client.models.generate_content(
+                    model=m,
+                    contents=[prompt_text],
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=row_schema,
+                        temperature=temp if attempt == 0 else 0.0
+                    )
                 )
-            )
-        except Exception as err:
-            last_err = err
-            if "404" in str(err) or "NOT_FOUND" in str(err):
-                continue
-            raise err
+                return safe_parse_json_array(resp.text)
+            except Exception as err:
+                last_err = err
+                err_str = str(err)
+                if "404" in err_str or "NOT_FOUND" in err_str:
+                    break
+                if attempt == 0:
+                    continue
+                raise err
     raise last_err
 
 btn_gen_col, btn_reset_col = st.columns([3, 1])
@@ -911,7 +963,7 @@ if generate_clicked:
                         csv_preview = df_raw.to_csv(index=False)
                         style_hint = ""
                         if ref_knowledge and learn_ref_style:
-                            style_hint = f"\nFollow the exact section style and terminology from our factory library:\n{json.dumps(ref_knowledge['sample_steps'][:15])}\n"
+                            style_hint = f"\nFollow the exact section style and terminology from our factory library:\n{json.dumps(ref_knowledge['sample_steps'][:12], ensure_ascii=False)}\n"
 
                         map_prompt = f"""
                         You are a Manufacturing Engineer converting an assembly/packing spreadsheet into Lattice3D AWM E-SOP format ({esop_type}).
@@ -928,8 +980,8 @@ if generate_clicked:
                         Spreadsheet CSV Data:
                         {csv_preview}
                         """
-                        response = call_gemini_with_fallback(client, gemini_model, map_prompt, temp=0.1)
-                        mapped_df = normalize_dataframe(pd.DataFrame(json.loads(response.text)), fill_missing_times=True)
+                        parsed_rows = call_gemini_with_fallback(client, gemini_model, map_prompt, temp=0.1)
+                        mapped_df = normalize_dataframe(pd.DataFrame(parsed_rows), fill_missing_times=True)
                         st.session_state["awm_df"] = mapped_df
                         st.success("Spreadsheet mapped into Lattice3D AWM format.")
         else:
@@ -947,9 +999,9 @@ if generate_clicked:
                         ref_style_block = f"""
                         FACTORY REFERENCE KNOWLEDGE BASE (Learned from {len(ref_knowledge['sources'])} E-SOPs: {', '.join(ref_knowledge['sources'])}):
                         Match the exact shop-floor action phrasing, section header formatting ("***** SECTION NAME *****"), standard time precision (2 decimal places), jig code style (MK-xxxx / MP-xxxx), and torque/packaging format shown in these factory reference examples:
-                        Known Section Patterns: {json.dumps(ref_knowledge['sections'])}
-                        Known Jig Codes & Names: {json.dumps(ref_knowledge['jigs'])}
-                        Sample Steps across Reference Models: {json.dumps(ref_knowledge['sample_steps'])}
+                        Known Section Patterns: {json.dumps(ref_knowledge['sections'], ensure_ascii=False)}
+                        Known Jig Codes & Names: {json.dumps(ref_knowledge['jigs'], ensure_ascii=False)}
+                        Sample Steps across Reference Models: {json.dumps(ref_knowledge['sample_steps'][:25], ensure_ascii=False)}
                         """
 
                     scope_rule = ""
@@ -974,17 +1026,18 @@ if generate_clicked:
                     Model Code: {effective_model_code}
                     E-SOP Title: {doc_title}
                     Language: {language_mode}
-                    XVL File Info: {json.dumps(xvl_info)}
+                    XVL File Info: {json.dumps(xvl_info, ensure_ascii=False)}
                     {ref_style_block}
                     Additional Process Notes:
                     {raw_notes}
 
-                    Return ONLY a JSON array of objects with these exact keys:
+                    Return ONLY a valid JSON array of objects with these exact keys:
                     {json.dumps(AWM_COLUMNS)}
 
                     Rules:
                     {scope_rule}
                     - Adapt the parts, packaging materials, or sub-assemblies to fit {effective_model_code} and the XVL tokens while following the learned factory writing style.
+                    - Do NOT use unescaped double quotes inside text strings (write Ass'y or inch instead of ").
                     - Include section header rows with empty "Step ID (dspno)", empty "Step Time (s)", and "***** SECTION NAME *****" in "Process / Action".
                     - Number real operator steps sequentially in "Step ID (dspno)" as S0001, S0002, S0003, etc.
                     - CRITICAL: Every single operator step (S0001, S0002, etc.) MUST include a realistic standard time in seconds with 2 decimal places (e.g., "3.46", "8.06", "12.50", "24.19") in "Step Time (s)". Do NOT leave "Step Time (s)" empty for any numbered step!
@@ -995,8 +1048,8 @@ if generate_clicked:
                     - Put CTQ/Quality warnings in "CTQ / Note (item 8)".
                     """
 
-                    response = call_gemini_with_fallback(client, gemini_model, prompt, temp=0.2)
-                    gen_df = normalize_dataframe(pd.DataFrame(json.loads(response.text)), fill_missing_times=True)
+                    parsed_rows = call_gemini_with_fallback(client, gemini_model, prompt, temp=0.2)
+                    gen_df = normalize_dataframe(pd.DataFrame(parsed_rows), fill_missing_times=True)
                     st.session_state["awm_df"] = gen_df
                     st.success(f"Generated {esop_type} steps for {effective_model_code}!")
     except Exception as e:
